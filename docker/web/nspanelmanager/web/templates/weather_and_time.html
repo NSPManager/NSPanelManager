@@ -224,6 +224,65 @@
           </li>
         </ul>
       </div>
+
+      <!-- Weather icons on the screensaver -->
+      <div class="flex-auto my-2">
+        <h3 class="block mb-2 text-sm font-medium">Weather icon animation</h3>
+        <ul
+          class="items-center w-full text-sm font-medium border border-neutral rounded-lg sm:flex">
+          <li class="w-full border-t sm:border-t-0 border-neutral">
+            <div class="flex items-center ps-3">
+              <input id="weather_icon_animation_none" type="radio" name="weather_icon_animation" value="none" {% if weather_icon_animation == "none" %}checked{% endif %}
+                class="w-4 h-4 radio radio-accent" required>
+              <label for="weather_icon_animation_none" class="w-full py-3 ms-2 text-sm font-medium">No animation</label>
+            </div>
+          </li>
+          <li class="w-full border-t sm:border-t-0 border-neutral">
+            <div class="flex items-center ps-3">
+              <input id="weather_icon_animation_current" type="radio" name="weather_icon_animation" value="current" {% if weather_icon_animation == "current" %}checked{% endif %}
+                class="w-4 h-4 radio radio-accent" required>
+              <label for="weather_icon_animation_current" class="w-full py-3 ms-2 text-sm font-medium">Current weather only</label>
+            </div>
+          </li>
+          <li class="w-full border-t sm:border-t-0 border-neutral">
+            <div class="flex items-center ps-3">
+              <input id="weather_icon_animation_all" type="radio" name="weather_icon_animation" value="all" {% if weather_icon_animation == "all" %}checked{% endif %}
+                class="w-4 h-4 radio radio-accent" required>
+              <label for="weather_icon_animation_all" class="w-full py-3 ms-2 text-sm font-medium">All icons</label>
+            </div>
+          </li>
+        </ul>
+        <p class="text-xs opacity-70 mt-1">Slow animations: the sun and moon glow, stars twinkle, rain, snow and hail fall, lightning flickers and fog drifts. All icons move in step.</p>
+      </div>
+
+      <div class="flex-auto my-2">
+        <h3 class="block mb-2 text-sm font-medium">Weather icon colors</h3>
+        <ul
+          class="items-center w-full text-sm font-medium border border-neutral rounded-lg sm:flex">
+          <li class="w-full border-t sm:border-t-0 border-neutral">
+            <div class="flex items-center ps-3">
+              <input id="weather_icon_color_none" type="radio" name="weather_icon_color" value="none" {% if weather_icon_color == "none" %}checked{% endif %}
+                class="w-4 h-4 radio radio-accent" required>
+              <label for="weather_icon_color_none" class="w-full py-3 ms-2 text-sm font-medium">White</label>
+            </div>
+          </li>
+          <li class="w-full border-t sm:border-t-0 border-neutral">
+            <div class="flex items-center ps-3">
+              <input id="weather_icon_color_current" type="radio" name="weather_icon_color" value="current" {% if weather_icon_color == "current" %}checked{% endif %}
+                class="w-4 h-4 radio radio-accent" required>
+              <label for="weather_icon_color_current" class="w-full py-3 ms-2 text-sm font-medium">Current weather only</label>
+            </div>
+          </li>
+          <li class="w-full border-t sm:border-t-0 border-neutral">
+            <div class="flex items-center ps-3">
+              <input id="weather_icon_color_all" type="radio" name="weather_icon_color" value="all" {% if weather_icon_color == "all" %}checked{% endif %}
+                class="w-4 h-4 radio radio-accent" required>
+              <label for="weather_icon_color_all" class="w-full py-3 ms-2 text-sm font-medium">All icons</label>
+            </div>
+          </li>
+        </ul>
+        <p class="text-xs opacity-70 mt-1">Parts of an icon get their own color: a yellow sun or lightning bolt, blue rain. Clouds stay white.</p>
+      </div>
     </div>
     {% component "alert" level="info" text="Set your required Temperature, Wind speed and Precipitation units before saving the configuration." %}{% endcomponent %}
   </div>

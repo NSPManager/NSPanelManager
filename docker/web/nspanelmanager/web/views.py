@@ -652,6 +652,11 @@ def weather_and_time(request):
         set_setting_value("date_format", request.POST["date_format"])
         set_setting_value("clock_us_style", request.POST["clock_us_style"])
         set_setting_value("use_fahrenheit", request.POST["use_fahrenheit"])
+        # A form from before these settings existed leaves them as they are.
+        if request.POST.get("weather_icon_animation") in ("none", "current", "all"):
+            set_setting_value("weather_icon_animation", request.POST["weather_icon_animation"])
+        if request.POST.get("weather_icon_color") in ("none", "current", "all"):
+            set_setting_value("weather_icon_color", request.POST["weather_icon_color"])
         send_mqttmanager_reload_command()
         return redirect("weather_and_time")
     else:
@@ -667,6 +672,8 @@ def weather_and_time(request):
             "wind_speed_format": get_setting_with_default("weather_wind_speed_format"),
             "precipitation_format": get_setting_with_default("weather_precipitation_format"),
             "weather_update_interval": get_setting_with_default("weather_update_interval"),
+            "weather_icon_animation": get_setting_with_default("weather_icon_animation"),
+            "weather_icon_color": get_setting_with_default("weather_icon_color"),
         }
 
         return render(request, "weather_and_time.html", data)

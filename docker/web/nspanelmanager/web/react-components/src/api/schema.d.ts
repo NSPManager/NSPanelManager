@@ -143,6 +143,22 @@ export interface components {
             weather_wind_speed_format?: components["schemas"]["WeatherWindSpeedFormatEnum"];
             weather_precipitation_format?: components["schemas"]["WeatherPrecipitationFormatEnum"];
             /**
+             * @description Which screensaver weather icons move: none, the current weather's only, or all.
+             *
+             *     * `none` - none
+             *     * `current` - current
+             *     * `all` - all
+             */
+            weather_icon_animation?: components["schemas"]["WeatherIconScopeEnum"];
+            /**
+             * @description Which screensaver weather icons are in color instead of white: none, the current weather's only, or all.
+             *
+             *     * `none` - none
+             *     * `current` - current
+             *     * `all` - all
+             */
+            weather_icon_color?: components["schemas"]["WeatherIconScopeEnum"];
+            /**
              * @description Blank for no sensor.
              *
              *     * `home_assistant` - home_assistant
@@ -258,6 +274,8 @@ export interface components {
             weather_update_interval: number | null;
             weather_wind_speed_format: (components["schemas"]["WeatherWindSpeedFormatEnum"] | components["schemas"]["NullEnum"]) | null;
             weather_precipitation_format: (components["schemas"]["WeatherPrecipitationFormatEnum"] | components["schemas"]["NullEnum"]) | null;
+            weather_icon_animation: (components["schemas"]["WeatherIconScopeEnum"] | components["schemas"]["NullEnum"]) | null;
+            weather_icon_color: (components["schemas"]["WeatherIconScopeEnum"] | components["schemas"]["NullEnum"]) | null;
             outside_temp_sensor_provider: (components["schemas"]["OutsideTempSensorProviderEnum"] | components["schemas"]["BlankEnum"] | components["schemas"]["NullEnum"]) | null;
             outside_temp_sensor_entity_id: string | null;
             date_format: string | null;
@@ -318,6 +336,8 @@ export interface components {
             weather_update_interval?: string[];
             weather_wind_speed_format?: string[];
             weather_precipitation_format?: string[];
+            weather_icon_animation?: string[];
+            weather_icon_color?: string[];
             outside_temp_sensor_provider?: string[];
             outside_temp_sensor_entity_id?: string[];
             date_format?: string[];
@@ -344,6 +364,13 @@ export interface components {
          * @enum {string}
          */
         TurnOnBehaviorEnum: "color_temp" | "restore";
+        /**
+         * @description * `none` - none
+         *     * `current` - current
+         *     * `all` - all
+         * @enum {string}
+         */
+        WeatherIconScopeEnum: "none" | "current" | "all";
         /**
          * @description * `mm` - mm
          *     * `inch` - inch

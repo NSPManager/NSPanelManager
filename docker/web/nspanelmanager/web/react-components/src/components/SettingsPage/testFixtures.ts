@@ -34,6 +34,8 @@ export function settingsFixture(overrides: Partial<Settings> = {}): Settings {
     weather_update_interval: 10,
     weather_wind_speed_format: "kmh",
     weather_precipitation_format: "mm",
+    weather_icon_animation: "all",
+    weather_icon_color: "all",
     outside_temp_sensor_provider: "",
     outside_temp_sensor_entity_id: "",
     date_format: "%a %d/%m %Y",

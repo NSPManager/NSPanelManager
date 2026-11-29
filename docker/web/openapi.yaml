@@ -439,6 +439,24 @@ components:
           $ref: '#/components/schemas/WeatherWindSpeedFormatEnum'
         weather_precipitation_format:
           $ref: '#/components/schemas/WeatherPrecipitationFormatEnum'
+        weather_icon_animation:
+          allOf:
+          - $ref: '#/components/schemas/WeatherIconScopeEnum'
+          description: |-
+            Which screensaver weather icons move: none, the current weather's only, or all.
+
+            * `none` - none
+            * `current` - current
+            * `all` - all
+        weather_icon_color:
+          allOf:
+          - $ref: '#/components/schemas/WeatherIconScopeEnum'
+          description: |-
+            Which screensaver weather icons are in color instead of white: none, the current weather's only, or all.
+
+            * `none` - none
+            * `current` - current
+            * `all` - all
         outside_temp_sensor_provider:
           description: |-
             Blank for no sensor.
@@ -742,6 +760,16 @@ components:
           oneOf:
           - $ref: '#/components/schemas/WeatherPrecipitationFormatEnum'
           - $ref: '#/components/schemas/NullEnum'
+        weather_icon_animation:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/WeatherIconScopeEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        weather_icon_color:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/WeatherIconScopeEnum'
+          - $ref: '#/components/schemas/NullEnum'
         outside_temp_sensor_provider:
           nullable: true
           oneOf:
@@ -847,6 +875,8 @@ components:
       - theme
       - turn_on_behavior
       - use_fahrenheit
+      - weather_icon_animation
+      - weather_icon_color
       - weather_precipitation_format
       - weather_update_interval
       - weather_wind_speed_format
@@ -995,6 +1025,14 @@ components:
           type: array
           items:
             type: string
+        weather_icon_animation:
+          type: array
+          items:
+            type: string
+        weather_icon_color:
+          type: array
+          items:
+            type: string
         outside_temp_sensor_provider:
           type: array
           items:
@@ -1077,6 +1115,16 @@ components:
       description: |-
         * `color_temp` - color_temp
         * `restore` - restore
+    WeatherIconScopeEnum:
+      enum:
+      - none
+      - current
+      - all
+      type: string
+      description: |-
+        * `none` - none
+        * `current` - current
+        * `all` - all
     WeatherPrecipitationFormatEnum:
       enum:
       - mm

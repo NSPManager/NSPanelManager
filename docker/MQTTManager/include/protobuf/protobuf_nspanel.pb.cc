@@ -608,6 +608,8 @@ inline constexpr NSPanelConfig::Impl_::Impl_(
         button2_lower_temperature_{0},
         button2_upper_temperature_{0},
         display_orientation_{static_cast< ::NSPanelConfig_NSPanelDisplayOrientation >(0)},
+        weather_icon_animation_{static_cast< ::NSPanelConfig_NSPanelWeatherIconScope >(0)},
+        weather_icon_color_{static_cast< ::NSPanelConfig_NSPanelWeatherIconScope >(0)},
         _cached_size_{0} {}
 
 template <typename>
@@ -623,7 +625,7 @@ struct NSPanelConfigDefaultTypeInternal {
 
 PROTOBUF_ATTRIBUTE_NO_DESTROY PROTOBUF_CONSTINIT
     PROTOBUF_ATTRIBUTE_INIT_PRIORITY1 NSPanelConfigDefaultTypeInternal _NSPanelConfig_default_instance_;
-static const ::_pb::EnumDescriptor* file_level_enum_descriptors_protobuf_5fnspanel_2eproto[11];
+static const ::_pb::EnumDescriptor* file_level_enum_descriptors_protobuf_5fnspanel_2eproto[12];
 static constexpr const ::_pb::ServiceDescriptor**
     file_level_service_descriptors_protobuf_5fnspanel_2eproto = nullptr;
 const ::uint32_t
@@ -699,6 +701,8 @@ const ::uint32_t
         PROTOBUF_FIELD_OFFSET(::NSPanelConfig, _impl_.button1_entity_page_topic_),
         PROTOBUF_FIELD_OFFSET(::NSPanelConfig, _impl_.button2_entity_page_topic_),
         PROTOBUF_FIELD_OFFSET(::NSPanelConfig, _impl_.display_orientation_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelConfig, _impl_.weather_icon_animation_),
+        PROTOBUF_FIELD_OFFSET(::NSPanelConfig, _impl_.weather_icon_color_),
         ~0u,  // no _has_bits_
         PROTOBUF_FIELD_OFFSET(::NSPanelWarning, _internal_metadata_),
         ~0u,  // no _extensions_
@@ -962,24 +966,24 @@ static const ::_pbi::MigrationSchema
         {0, -1, -1, sizeof(::NSPanelConfig_RoomInfo)},
         {11, -1, -1, sizeof(::NSPanelConfig_Sound)},
         {21, -1, -1, sizeof(::NSPanelConfig)},
-        {70, -1, -1, sizeof(::NSPanelWarning)},
-        {80, -1, -1, sizeof(::NSPanelStatusReport)},
-        {103, -1, -1, sizeof(::NSPanelRoomEntitiesPage_EntitySlot)},
-        {120, -1, -1, sizeof(::NSPanelRoomEntitiesPage)},
-        {132, -1, -1, sizeof(::NSPanelRoomStatus)},
-        {153, -1, -1, sizeof(::NSPanelWeatherUpdate_ForecastItem)},
-        {166, -1, -1, sizeof(::NSPanelWeatherUpdate)},
-        {182, -1, -1, sizeof(::NSPanelMQTTManagerCommand_FirstPageTurnLightOn)},
-        {197, -1, -1, sizeof(::NSPanelMQTTManagerCommand_FirstPageTurnLightOff)},
-        {207, -1, -1, sizeof(::NSPanelMQTTManagerCommand_LightCommand)},
-        {224, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage)},
-        {234, -1, -1, sizeof(::NSPanelMQTTManagerCommand_SaveSceneCommand)},
-        {244, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ButtonPressed)},
-        {253, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ThermostatTemperatureCommand)},
-        {263, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ThermostatCommand)},
-        {274, -1, -1, sizeof(::NSPanelMQTTManagerCommand_MediaPlayerCommand)},
-        {292, -1, -1, sizeof(::NSPanelMQTTManagerCommand_CoverCommand)},
-        {306, -1, -1, sizeof(::NSPanelMQTTManagerCommand)},
+        {72, -1, -1, sizeof(::NSPanelWarning)},
+        {82, -1, -1, sizeof(::NSPanelStatusReport)},
+        {105, -1, -1, sizeof(::NSPanelRoomEntitiesPage_EntitySlot)},
+        {122, -1, -1, sizeof(::NSPanelRoomEntitiesPage)},
+        {134, -1, -1, sizeof(::NSPanelRoomStatus)},
+        {155, -1, -1, sizeof(::NSPanelWeatherUpdate_ForecastItem)},
+        {168, -1, -1, sizeof(::NSPanelWeatherUpdate)},
+        {184, -1, -1, sizeof(::NSPanelMQTTManagerCommand_FirstPageTurnLightOn)},
+        {199, -1, -1, sizeof(::NSPanelMQTTManagerCommand_FirstPageTurnLightOff)},
+        {209, -1, -1, sizeof(::NSPanelMQTTManagerCommand_LightCommand)},
+        {226, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ToggleEntityFromEntitiesPage)},
+        {236, -1, -1, sizeof(::NSPanelMQTTManagerCommand_SaveSceneCommand)},
+        {246, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ButtonPressed)},
+        {255, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ThermostatTemperatureCommand)},
+        {265, -1, -1, sizeof(::NSPanelMQTTManagerCommand_ThermostatCommand)},
+        {276, -1, -1, sizeof(::NSPanelMQTTManagerCommand_MediaPlayerCommand)},
+        {294, -1, -1, sizeof(::NSPanelMQTTManagerCommand_CoverCommand)},
+        {308, -1, -1, sizeof(::NSPanelMQTTManagerCommand)},
 };
 static const ::_pb::Message* const file_default_instances[] = {
     &::_NSPanelConfig_RoomInfo_default_instance_._instance,
@@ -1006,7 +1010,7 @@ static const ::_pb::Message* const file_default_instances[] = {
 };
 const char descriptor_table_protodef_protobuf_5fnspanel_2eproto[] ABSL_ATTRIBUTE_SECTION_VARIABLE(
     protodesc_cold) = {
-    "\n\026protobuf_nspanel.proto\"\312\020\n\rNSPanelConf"
+    "\n\026protobuf_nspanel.proto\"\273\022\n\rNSPanelConf"
     "ig\022\014\n\004name\030\001 \001(\t\022\024\n\014default_room\030\002 \001(\005\0227"
     "\n\014default_page\030\003 \001(\0162!.NSPanelConfig.NSP"
     "anelDefaultPage\022&\n\036screensaver_activatio"
@@ -1043,145 +1047,151 @@ const char descriptor_table_protodef_protobuf_5fnspanel_2eproto[] ABSL_ATTRIBUTE
     "ntity_page_topic\030/ \001(\t\022!\n\031button2_entity"
     "_page_topic\0300 \001(\t\022E\n\023display_orientation"
     "\0301 \001(\0162(.NSPanelConfig.NSPanelDisplayOri"
-    "entation\032L\n\010RoomInfo\022\017\n\007room_id\030\001 \001(\005\022\027\n"
-    "\017entity_page_ids\030\002 \003(\005\022\026\n\016scene_page_ids"
-    "\030\003 \003(\005\032G\n\005Sound\022/\n\005event\030\001 \001(\0162 .NSPanel"
-    "Config.NSPanelSoundEvent\022\r\n\005rtttl\030\002 \001(\t\""
-    "8\n\022NSPanelDefaultPage\022\010\n\004HOME\020\000\022\n\n\006SCENE"
-    "S\020\001\022\014\n\010ENTITIES\020\002\"\250\001\n\026NSPanelScreensaver"
-    "Mode\022\033\n\027WEATHER_WITH_BACKGROUND\020\000\022\036\n\032WEA"
-    "THER_WITHOUT_BACKGROUND\020\001\022\034\n\030DATETIME_WI"
-    "TH_BACKGROUND\020\003\022\037\n\033DATETIME_WITHOUT_BACK"
-    "GROUND\020\004\022\022\n\016NO_SCREENSAVER\020\005\"\177\n\021NSPanelB"
-    "uttonMode\022\n\n\006DIRECT\020\000\022\n\n\006FOLLOW\020\001\022\022\n\016NOT"
-    "IFY_MANAGER\020\002\022\023\n\017THERMOSTAT_HEAT\020\003\022\023\n\017TH"
-    "ERMOSTAT_COOL\020\004\022\024\n\020OPEN_ENTITY_PAGE\020\005\"D\n"
-    "\021NSPanelSoundEvent\022\t\n\005TOUCH\020\000\022\023\n\017SCENE_A"
-    "CTIVATED\020\001\022\017\n\013SCENE_SAVED\020\002\"P\n\031NSPanelDi"
-    "splayOrientation\022\r\n\tLANDSCAPE\020\000\022\026\n\022LANDS"
-    "CAPE_MIRRORED\020\001\022\014\n\010PORTRAIT\020\002\"C\n\016NSPanel"
-    "Warning\022#\n\005level\030\001 \001(\0162\024.NSPanelWarningL"
-    "evel\022\014\n\004text\030\002 \001(\t\"\351\003\n\023NSPanelStatusRepo"
-    "rt\0221\n\rnspanel_state\030\001 \001(\0162\032.NSPanelStatu"
-    "sReport.state\022\027\n\017update_progress\030\002 \001(\005\022\014"
-    "\n\004rssi\030\003 \001(\005\022\025\n\rheap_used_pct\030\004 \001(\005\022\023\n\013m"
-    "ac_address\030\005 \001(\t\022\023\n\013temperature\030\006 \001(\002\022\022\n"
-    "\nip_address\030\007 \001(\t\022!\n\010warnings\030\010 \003(\0132\017.NS"
-    "PanelWarning\022\024\n\014md5_firmware\030\t \001(\t\022\024\n\014md"
-    "5_littlefs\030\n \001(\t\022\023\n\013md5_tft_gui\030\013 \001(\t\022\024\n"
-    "\014has_humidity\030\014 \001(\010\022\020\n\010humidity\030\r \001(\002\022\024\n"
-    "\014has_pressure\030\016 \001(\010\022\020\n\010pressure\030\017 \001(\002\"o\n"
-    "\005state\022\n\n\006ONLINE\020\000\022\013\n\007OFFLINE\020\001\022\020\n\014UPDAT"
-    "ING_TFT\020\002\022\025\n\021UPDATING_FIRMWARE\020\003\022\025\n\021UPDA"
-    "TING_LITTLEFS\020\004\022\r\n\tREBOOTING\020\005\"\275\004\n\027NSPan"
-    "elRoomEntitiesPage\022\n\n\002id\030\001 \001(\005\022\021\n\tpage_t"
-    "ype\030\002 \001(\005\022\023\n\013header_text\030\003 \001(\t\0225\n\010entiti"
-    "es\030\004 \003(\0132#.NSPanelRoomEntitiesPage.Entit"
-    "ySlot\032\266\003\n\nEntitySlot\022\032\n\022room_view_positi"
-    "on\030\001 \001(\005\022\014\n\004name\030\002 \001(\t\022\014\n\004icon\030\003 \001(\t\022\013\n\003"
-    "pco\030\004 \001(\005\022\014\n\004pco2\030\005 \001(\005\022\026\n\016can_save_scen"
-    "e\030\006 \001(\010\022\030\n\020mqtt_state_topic\030\007 \001(\t\022<\n\004typ"
-    "e\030\010 \001(\0162..NSPanelRoomEntitiesPage.Entity"
-    "Slot.EntityType\022\n\n\002id\030\t \001(\005\"\330\001\n\nEntityTy"
-    "pe\022\033\n\027ENTITY_TYPE_UNSPECIFIED\020\000\022\025\n\021ENTIT"
-    "Y_TYPE_LIGHT\020\001\022\026\n\022ENTITY_TYPE_SWITCH\020\002\022\026"
-    "\n\022ENTITY_TYPE_BUTTON\020\003\022\032\n\026ENTITY_TYPE_TH"
-    "ERMOSTAT\020\004\022\025\n\021ENTITY_TYPE_SCENE\020\005\022\034\n\030ENT"
-    "ITY_TYPE_MEDIA_PLAYER\020\006\022\025\n\021ENTITY_TYPE_C"
-    "OVER\020\007\"\226\003\n\021NSPanelRoomStatus\022\n\n\002id\030\001 \001(\005"
-    "\022\014\n\004name\030\002 \001(\t\022\031\n\021average_dim_level\030\003 \001("
-    "\005\022 \n\030ceiling_lights_dim_level\030\004 \001(\005\022\036\n\026t"
-    "able_lights_dim_level\030\005 \001(\005\022!\n\031average_c"
-    "olor_temperature\030\006 \001(\005\022.\n&ceiling_lights"
-    "_color_temperature_value\030\007 \001(\005\022,\n$table_"
-    "lights_color_temperature_value\030\010 \001(\005\022\032\n\022"
-    "num_ceiling_lights\030\t \001(\005\022\030\n\020num_table_li"
-    "ghts\030\n \001(\005\022\035\n\025num_ceiling_lights_on\030\013 \001("
-    "\005\022\033\n\023num_table_lights_on\030\014 \001(\005\022\027\n\017entity"
-    "_page_ids\030\r \003(\005\"\277\003\n\024NSPanelWeatherUpdate"
-    "\022:\n\016forecast_items\030\001 \003(\0132\".NSPanelWeathe"
-    "rUpdate.ForecastItem\022\034\n\024current_weather_"
-    "icon\030\002 \001(\t\022\"\n\032current_temperature_string"
-    "\030\003 \001(\t\022\"\n\032current_maxmin_temperature\030\004 \001"
-    "(\t\022\033\n\023current_wind_string\030\005 \001(\t\022\026\n\016sunri"
-    "se_string\030\006 \001(\t\022\025\n\rsunset_string\030\007 \001(\t\022$"
-    "\n\034current_precipitation_string\030\010 \001(\t\032\222\001\n"
-    "\014ForecastItem\022\024\n\014weather_icon\030\001 \001(\t\022\034\n\024p"
-    "recipitation_string\030\002 \001(\t\022!\n\031temperature"
-    "_maxmin_string\030\003 \001(\t\022\023\n\013wind_string\030\004 \001("
-    "\t\022\026\n\016display_string\030\005 \001(\t\"\335\023\n\031NSPanelMQT"
-    "TManagerCommand\022M\n\022first_page_turn_on\030\001 "
-    "\001(\0132/.NSPanelMQTTManagerCommand.FirstPag"
-    "eTurnLightOnH\000\022O\n\023first_page_turn_off\030\002 "
-    "\001(\01320.NSPanelMQTTManagerCommand.FirstPag"
-    "eTurnLightOffH\000\022@\n\rlight_command\030\003 \001(\0132\'"
-    ".NSPanelMQTTManagerCommand.LightCommandH"
-    "\000\022c\n toggle_entity_from_entities_page\030\004 "
-    "\001(\01327.NSPanelMQTTManagerCommand.ToggleEn"
-    "tityFromEntitiesPageH\000\022I\n\022save_scene_com"
-    "mand\030\005 \001(\0132+.NSPanelMQTTManagerCommand.S"
-    "aveSceneCommandH\000\022B\n\016button_pressed\030\006 \001("
-    "\0132(.NSPanelMQTTManagerCommand.ButtonPres"
-    "sedH\000\022a\n\036thermostat_temperature_command\030"
-    "\007 \001(\01327.NSPanelMQTTManagerCommand.Thermo"
-    "statTemperatureCommandH\000\022J\n\022thermostat_c"
-    "ommand\030\010 \001(\0132,.NSPanelMQTTManagerCommand"
-    ".ThermostatCommandH\000\022M\n\024media_player_com"
-    "mand\030\t \001(\0132-.NSPanelMQTTManagerCommand.M"
-    "ediaPlayerCommandH\000\022@\n\rcover_command\030\n \001"
-    "(\0132\'.NSPanelMQTTManagerCommand.CoverComm"
-    "andH\000\022\022\n\nnspanel_id\030d \001(\005\032\372\001\n\024FirstPageT"
-    "urnLightOn\022E\n\raffect_lights\030\001 \001(\0162..NSPa"
-    "nelMQTTManagerCommand.AffectLightsOption"
-    "s\022\037\n\027brightness_slider_value\030\002 \001(\005\022\033\n\023ke"
-    "lvin_slider_value\030\003 \001(\005\022\025\n\rselected_room"
-    "\030\004 \001(\005\022\016\n\006global\030\005 \001(\010\022\034\n\024has_brightness"
-    "_value\030\006 \001(\010\022\030\n\020has_kelvin_value\030\007 \001(\010\032n"
-    "\n\025FirstPageTurnLightOff\022E\n\raffect_lights"
-    "\030\001 \001(\0162..NSPanelMQTTManagerCommand.Affec"
-    "tLightsOptions\022\016\n\006global\030\002 \001(\010\032\321\001\n\014Light"
-    "Command\022\021\n\tlight_ids\030\001 \003(\005\022\026\n\016has_bright"
-    "ness\030\002 \001(\010\022\022\n\nbrightness\030\003 \001(\005\022\035\n\025has_co"
-    "lor_temperature\030\004 \001(\010\022\031\n\021color_temperatu"
-    "re\030\005 \001(\005\022\017\n\007has_hue\030\006 \001(\010\022\013\n\003hue\030\007 \001(\005\022\026"
-    "\n\016has_saturation\030\010 \001(\010\022\022\n\nsaturation\030\t \001"
-    "(\005\032K\n\034ToggleEntityFromEntitiesPage\022\026\n\016en"
-    "tity_page_id\030\001 \001(\005\022\023\n\013entity_slot\030\002 \001(\005\032"
-    "\?\n\020SaveSceneCommand\022\026\n\016entity_page_id\030\001 "
-    "\001(\005\022\023\n\013entity_slot\030\002 \001(\005\032\"\n\rButtonPresse"
-    "d\022\021\n\tbutton_id\030\002 \001(\005\032J\n\034ThermostatTemper"
-    "atureCommand\022\025\n\rthermostat_id\030\001 \001(\005\022\023\n\013t"
-    "emperature\030\002 \001(\002\032M\n\021ThermostatCommand\022\025\n"
-    "\rthermostat_id\030\001 \001(\005\022\016\n\006option\030\002 \001(\t\022\021\n\t"
-    "new_value\030\003 \001(\t\032\224\003\n\022MediaPlayerCommand\022\027"
-    "\n\017media_player_id\030\001 \001(\005\022U\n\017playback_acti"
-    "on\030\002 \001(\0162<.NSPanelMQTTManagerCommand.Med"
-    "iaPlayerCommand.PlaybackAction\022\022\n\nhas_vo"
-    "lume\030\003 \001(\010\022\016\n\006volume\030\004 \001(\005\022\031\n\021has_source"
-    "_volume\030\005 \001(\010\022\025\n\rsource_volume\030\006 \001(\005\022\021\n\t"
-    "has_muted\030\007 \001(\010\022\r\n\005muted\030\010 \001(\010\022\034\n\024select"
-    "_player_source\030\t \001(\t\022#\n\033select_source_pl"
-    "ayer_source\030\n \001(\t\"S\n\016PlaybackAction\022\010\n\004N"
-    "ONE\020\000\022\010\n\004PLAY\020\001\022\t\n\005PAUSE\020\002\022\016\n\nNEXT_TRACK"
-    "\020\003\022\022\n\016PREVIOUS_TRACK\020\004\032\233\002\n\014CoverCommand\022"
-    "\020\n\010cover_id\030\001 \001(\005\022>\n\006action\030\002 \001(\0162..NSPa"
-    "nelMQTTManagerCommand.CoverCommand.Actio"
-    "n\022\024\n\014has_position\030\003 \001(\010\022\020\n\010position\030\004 \001("
-    "\005\022\031\n\021has_tilt_position\030\005 \001(\010\022\025\n\rtilt_pos"
-    "ition\030\006 \001(\005\"_\n\006Action\022\010\n\004NONE\020\000\022\010\n\004OPEN\020"
-    "\001\022\t\n\005CLOSE\020\002\022\010\n\004STOP\020\003\022\r\n\tOPEN_TILT\020\004\022\016\n"
-    "\nCLOSE_TILT\020\005\022\r\n\tSTOP_TILT\020\006\"D\n\023AffectLi"
-    "ghtsOptions\022\007\n\003ALL\020\000\022\020\n\014TABLE_LIGHTS\020\001\022\022"
-    "\n\016CEILING_LIGHTS\020\002B\r\n\013CommandData*[\n\023NSP"
-    "anelWarningLevel\022\014\n\010CRITICAL\020\000\022\t\n\005ERROR\020"
-    "\001\022\013\n\007WARNING\020\002\022\010\n\004INFO\020\003\022\t\n\005DEBUG\020\004\022\t\n\005T"
-    "RACE\020\005b\006proto3"
+    "entation\022F\n\026weather_icon_animation\0302 \001(\016"
+    "2&.NSPanelConfig.NSPanelWeatherIconScope"
+    "\022B\n\022weather_icon_color\0303 \001(\0162&.NSPanelCo"
+    "nfig.NSPanelWeatherIconScope\032L\n\010RoomInfo"
+    "\022\017\n\007room_id\030\001 \001(\005\022\027\n\017entity_page_ids\030\002 \003"
+    "(\005\022\026\n\016scene_page_ids\030\003 \003(\005\032G\n\005Sound\022/\n\005e"
+    "vent\030\001 \001(\0162 .NSPanelConfig.NSPanelSoundE"
+    "vent\022\r\n\005rtttl\030\002 \001(\t\"8\n\022NSPanelDefaultPag"
+    "e\022\010\n\004HOME\020\000\022\n\n\006SCENES\020\001\022\014\n\010ENTITIES\020\002\"\250\001"
+    "\n\026NSPanelScreensaverMode\022\033\n\027WEATHER_WITH"
+    "_BACKGROUND\020\000\022\036\n\032WEATHER_WITHOUT_BACKGRO"
+    "UND\020\001\022\034\n\030DATETIME_WITH_BACKGROUND\020\003\022\037\n\033D"
+    "ATETIME_WITHOUT_BACKGROUND\020\004\022\022\n\016NO_SCREE"
+    "NSAVER\020\005\"\177\n\021NSPanelButtonMode\022\n\n\006DIRECT\020"
+    "\000\022\n\n\006FOLLOW\020\001\022\022\n\016NOTIFY_MANAGER\020\002\022\023\n\017THE"
+    "RMOSTAT_HEAT\020\003\022\023\n\017THERMOSTAT_COOL\020\004\022\024\n\020O"
+    "PEN_ENTITY_PAGE\020\005\"D\n\021NSPanelSoundEvent\022\t"
+    "\n\005TOUCH\020\000\022\023\n\017SCENE_ACTIVATED\020\001\022\017\n\013SCENE_"
+    "SAVED\020\002\"P\n\031NSPanelDisplayOrientation\022\r\n\t"
+    "LANDSCAPE\020\000\022\026\n\022LANDSCAPE_MIRRORED\020\001\022\014\n\010P"
+    "ORTRAIT\020\002\"c\n\027NSPanelWeatherIconScope\022\026\n\022"
+    "WEATHER_ICONS_NONE\020\000\022\031\n\025WEATHER_ICONS_CU"
+    "RRENT\020\001\022\025\n\021WEATHER_ICONS_ALL\020\002\"C\n\016NSPane"
+    "lWarning\022#\n\005level\030\001 \001(\0162\024.NSPanelWarning"
+    "Level\022\014\n\004text\030\002 \001(\t\"\351\003\n\023NSPanelStatusRep"
+    "ort\0221\n\rnspanel_state\030\001 \001(\0162\032.NSPanelStat"
+    "usReport.state\022\027\n\017update_progress\030\002 \001(\005\022"
+    "\014\n\004rssi\030\003 \001(\005\022\025\n\rheap_used_pct\030\004 \001(\005\022\023\n\013"
+    "mac_address\030\005 \001(\t\022\023\n\013temperature\030\006 \001(\002\022\022"
+    "\n\nip_address\030\007 \001(\t\022!\n\010warnings\030\010 \003(\0132\017.N"
+    "SPanelWarning\022\024\n\014md5_firmware\030\t \001(\t\022\024\n\014m"
+    "d5_littlefs\030\n \001(\t\022\023\n\013md5_tft_gui\030\013 \001(\t\022\024"
+    "\n\014has_humidity\030\014 \001(\010\022\020\n\010humidity\030\r \001(\002\022\024"
+    "\n\014has_pressure\030\016 \001(\010\022\020\n\010pressure\030\017 \001(\002\"o"
+    "\n\005state\022\n\n\006ONLINE\020\000\022\013\n\007OFFLINE\020\001\022\020\n\014UPDA"
+    "TING_TFT\020\002\022\025\n\021UPDATING_FIRMWARE\020\003\022\025\n\021UPD"
+    "ATING_LITTLEFS\020\004\022\r\n\tREBOOTING\020\005\"\275\004\n\027NSPa"
+    "nelRoomEntitiesPage\022\n\n\002id\030\001 \001(\005\022\021\n\tpage_"
+    "type\030\002 \001(\005\022\023\n\013header_text\030\003 \001(\t\0225\n\010entit"
+    "ies\030\004 \003(\0132#.NSPanelRoomEntitiesPage.Enti"
+    "tySlot\032\266\003\n\nEntitySlot\022\032\n\022room_view_posit"
+    "ion\030\001 \001(\005\022\014\n\004name\030\002 \001(\t\022\014\n\004icon\030\003 \001(\t\022\013\n"
+    "\003pco\030\004 \001(\005\022\014\n\004pco2\030\005 \001(\005\022\026\n\016can_save_sce"
+    "ne\030\006 \001(\010\022\030\n\020mqtt_state_topic\030\007 \001(\t\022<\n\004ty"
+    "pe\030\010 \001(\0162..NSPanelRoomEntitiesPage.Entit"
+    "ySlot.EntityType\022\n\n\002id\030\t \001(\005\"\330\001\n\nEntityT"
+    "ype\022\033\n\027ENTITY_TYPE_UNSPECIFIED\020\000\022\025\n\021ENTI"
+    "TY_TYPE_LIGHT\020\001\022\026\n\022ENTITY_TYPE_SWITCH\020\002\022"
+    "\026\n\022ENTITY_TYPE_BUTTON\020\003\022\032\n\026ENTITY_TYPE_T"
+    "HERMOSTAT\020\004\022\025\n\021ENTITY_TYPE_SCENE\020\005\022\034\n\030EN"
+    "TITY_TYPE_MEDIA_PLAYER\020\006\022\025\n\021ENTITY_TYPE_"
+    "COVER\020\007\"\226\003\n\021NSPanelRoomStatus\022\n\n\002id\030\001 \001("
+    "\005\022\014\n\004name\030\002 \001(\t\022\031\n\021average_dim_level\030\003 \001"
+    "(\005\022 \n\030ceiling_lights_dim_level\030\004 \001(\005\022\036\n\026"
+    "table_lights_dim_level\030\005 \001(\005\022!\n\031average_"
+    "color_temperature\030\006 \001(\005\022.\n&ceiling_light"
+    "s_color_temperature_value\030\007 \001(\005\022,\n$table"
+    "_lights_color_temperature_value\030\010 \001(\005\022\032\n"
+    "\022num_ceiling_lights\030\t \001(\005\022\030\n\020num_table_l"
+    "ights\030\n \001(\005\022\035\n\025num_ceiling_lights_on\030\013 \001"
+    "(\005\022\033\n\023num_table_lights_on\030\014 \001(\005\022\027\n\017entit"
+    "y_page_ids\030\r \003(\005\"\277\003\n\024NSPanelWeatherUpdat"
+    "e\022:\n\016forecast_items\030\001 \003(\0132\".NSPanelWeath"
+    "erUpdate.ForecastItem\022\034\n\024current_weather"
+    "_icon\030\002 \001(\t\022\"\n\032current_temperature_strin"
+    "g\030\003 \001(\t\022\"\n\032current_maxmin_temperature\030\004 "
+    "\001(\t\022\033\n\023current_wind_string\030\005 \001(\t\022\026\n\016sunr"
+    "ise_string\030\006 \001(\t\022\025\n\rsunset_string\030\007 \001(\t\022"
+    "$\n\034current_precipitation_string\030\010 \001(\t\032\222\001"
+    "\n\014ForecastItem\022\024\n\014weather_icon\030\001 \001(\t\022\034\n\024"
+    "precipitation_string\030\002 \001(\t\022!\n\031temperatur"
+    "e_maxmin_string\030\003 \001(\t\022\023\n\013wind_string\030\004 \001"
+    "(\t\022\026\n\016display_string\030\005 \001(\t\"\335\023\n\031NSPanelMQ"
+    "TTManagerCommand\022M\n\022first_page_turn_on\030\001"
+    " \001(\0132/.NSPanelMQTTManagerCommand.FirstPa"
+    "geTurnLightOnH\000\022O\n\023first_page_turn_off\030\002"
+    " \001(\01320.NSPanelMQTTManagerCommand.FirstPa"
+    "geTurnLightOffH\000\022@\n\rlight_command\030\003 \001(\0132"
+    "\'.NSPanelMQTTManagerCommand.LightCommand"
+    "H\000\022c\n toggle_entity_from_entities_page\030\004"
+    " \001(\01327.NSPanelMQTTManagerCommand.ToggleE"
+    "ntityFromEntitiesPageH\000\022I\n\022save_scene_co"
+    "mmand\030\005 \001(\0132+.NSPanelMQTTManagerCommand."
+    "SaveSceneCommandH\000\022B\n\016button_pressed\030\006 \001"
+    "(\0132(.NSPanelMQTTManagerCommand.ButtonPre"
+    "ssedH\000\022a\n\036thermostat_temperature_command"
+    "\030\007 \001(\01327.NSPanelMQTTManagerCommand.Therm"
+    "ostatTemperatureCommandH\000\022J\n\022thermostat_"
+    "command\030\010 \001(\0132,.NSPanelMQTTManagerComman"
+    "d.ThermostatCommandH\000\022M\n\024media_player_co"
+    "mmand\030\t \001(\0132-.NSPanelMQTTManagerCommand."
+    "MediaPlayerCommandH\000\022@\n\rcover_command\030\n "
+    "\001(\0132\'.NSPanelMQTTManagerCommand.CoverCom"
+    "mandH\000\022\022\n\nnspanel_id\030d \001(\005\032\372\001\n\024FirstPage"
+    "TurnLightOn\022E\n\raffect_lights\030\001 \001(\0162..NSP"
+    "anelMQTTManagerCommand.AffectLightsOptio"
+    "ns\022\037\n\027brightness_slider_value\030\002 \001(\005\022\033\n\023k"
+    "elvin_slider_value\030\003 \001(\005\022\025\n\rselected_roo"
+    "m\030\004 \001(\005\022\016\n\006global\030\005 \001(\010\022\034\n\024has_brightnes"
+    "s_value\030\006 \001(\010\022\030\n\020has_kelvin_value\030\007 \001(\010\032"
+    "n\n\025FirstPageTurnLightOff\022E\n\raffect_light"
+    "s\030\001 \001(\0162..NSPanelMQTTManagerCommand.Affe"
+    "ctLightsOptions\022\016\n\006global\030\002 \001(\010\032\321\001\n\014Ligh"
+    "tCommand\022\021\n\tlight_ids\030\001 \003(\005\022\026\n\016has_brigh"
+    "tness\030\002 \001(\010\022\022\n\nbrightness\030\003 \001(\005\022\035\n\025has_c"
+    "olor_temperature\030\004 \001(\010\022\031\n\021color_temperat"
+    "ure\030\005 \001(\005\022\017\n\007has_hue\030\006 \001(\010\022\013\n\003hue\030\007 \001(\005\022"
+    "\026\n\016has_saturation\030\010 \001(\010\022\022\n\nsaturation\030\t "
+    "\001(\005\032K\n\034ToggleEntityFromEntitiesPage\022\026\n\016e"
+    "ntity_page_id\030\001 \001(\005\022\023\n\013entity_slot\030\002 \001(\005"
+    "\032\?\n\020SaveSceneCommand\022\026\n\016entity_page_id\030\001"
+    " \001(\005\022\023\n\013entity_slot\030\002 \001(\005\032\"\n\rButtonPress"
+    "ed\022\021\n\tbutton_id\030\002 \001(\005\032J\n\034ThermostatTempe"
+    "ratureCommand\022\025\n\rthermostat_id\030\001 \001(\005\022\023\n\013"
+    "temperature\030\002 \001(\002\032M\n\021ThermostatCommand\022\025"
+    "\n\rthermostat_id\030\001 \001(\005\022\016\n\006option\030\002 \001(\t\022\021\n"
+    "\tnew_value\030\003 \001(\t\032\224\003\n\022MediaPlayerCommand\022"
+    "\027\n\017media_player_id\030\001 \001(\005\022U\n\017playback_act"
+    "ion\030\002 \001(\0162<.NSPanelMQTTManagerCommand.Me"
+    "diaPlayerCommand.PlaybackAction\022\022\n\nhas_v"
+    "olume\030\003 \001(\010\022\016\n\006volume\030\004 \001(\005\022\031\n\021has_sourc"
+    "e_volume\030\005 \001(\010\022\025\n\rsource_volume\030\006 \001(\005\022\021\n"
+    "\thas_muted\030\007 \001(\010\022\r\n\005muted\030\010 \001(\010\022\034\n\024selec"
+    "t_player_source\030\t \001(\t\022#\n\033select_source_p"
+    "layer_source\030\n \001(\t\"S\n\016PlaybackAction\022\010\n\004"
+    "NONE\020\000\022\010\n\004PLAY\020\001\022\t\n\005PAUSE\020\002\022\016\n\nNEXT_TRAC"
+    "K\020\003\022\022\n\016PREVIOUS_TRACK\020\004\032\233\002\n\014CoverCommand"
+    "\022\020\n\010cover_id\030\001 \001(\005\022>\n\006action\030\002 \001(\0162..NSP"
+    "anelMQTTManagerCommand.CoverCommand.Acti"
+    "on\022\024\n\014has_position\030\003 \001(\010\022\020\n\010position\030\004 \001"
+    "(\005\022\031\n\021has_tilt_position\030\005 \001(\010\022\025\n\rtilt_po"
+    "sition\030\006 \001(\005\"_\n\006Action\022\010\n\004NONE\020\000\022\010\n\004OPEN"
+    "\020\001\022\t\n\005CLOSE\020\002\022\010\n\004STOP\020\003\022\r\n\tOPEN_TILT\020\004\022\016"
+    "\n\nCLOSE_TILT\020\005\022\r\n\tSTOP_TILT\020\006\"D\n\023AffectL"
+    "ightsOptions\022\007\n\003ALL\020\000\022\020\n\014TABLE_LIGHTS\020\001\022"
+    "\022\n\016CEILING_LIGHTS\020\002B\r\n\013CommandData*[\n\023NS"
+    "PanelWarningLevel\022\014\n\010CRITICAL\020\000\022\t\n\005ERROR"
+    "\020\001\022\013\n\007WARNING\020\002\022\010\n\004INFO\020\003\022\t\n\005DEBUG\020\004\022\t\n\005"
+    "TRACE\020\005b\006proto3"
 };
 static ::absl::once_flag descriptor_table_protobuf_5fnspanel_2eproto_once;
 PROTOBUF_CONSTINIT const ::_pbi::DescriptorTable descriptor_table_protobuf_5fnspanel_2eproto = {
     false,
     false,
-    6774,
+    7015,
     descriptor_table_protodef_protobuf_5fnspanel_2eproto,
     "protobuf_nspanel.proto",
     &descriptor_table_protobuf_5fnspanel_2eproto_once,
@@ -1304,9 +1314,30 @@ constexpr int NSPanelConfig::NSPanelDisplayOrientation_ARRAYSIZE;
 
 #endif  // (__cplusplus < 201703) &&
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
-const ::google::protobuf::EnumDescriptor* NSPanelStatusReport_state_descriptor() {
+const ::google::protobuf::EnumDescriptor* NSPanelConfig_NSPanelWeatherIconScope_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
   return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[5];
+}
+PROTOBUF_CONSTINIT const uint32_t NSPanelConfig_NSPanelWeatherIconScope_internal_data_[] = {
+    196608u, 0u, };
+bool NSPanelConfig_NSPanelWeatherIconScope_IsValid(int value) {
+  return 0 <= value && value <= 2;
+}
+#if (__cplusplus < 201703) && \
+  (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
+
+constexpr NSPanelConfig_NSPanelWeatherIconScope NSPanelConfig::WEATHER_ICONS_NONE;
+constexpr NSPanelConfig_NSPanelWeatherIconScope NSPanelConfig::WEATHER_ICONS_CURRENT;
+constexpr NSPanelConfig_NSPanelWeatherIconScope NSPanelConfig::WEATHER_ICONS_ALL;
+constexpr NSPanelConfig_NSPanelWeatherIconScope NSPanelConfig::NSPanelWeatherIconScope_MIN;
+constexpr NSPanelConfig_NSPanelWeatherIconScope NSPanelConfig::NSPanelWeatherIconScope_MAX;
+constexpr int NSPanelConfig::NSPanelWeatherIconScope_ARRAYSIZE;
+
+#endif  // (__cplusplus < 201703) &&
+        // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
+const ::google::protobuf::EnumDescriptor* NSPanelStatusReport_state_descriptor() {
+  ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[6];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelStatusReport_state_internal_data_[] = {
     393216u, 0u, };
@@ -1330,7 +1361,7 @@ constexpr int NSPanelStatusReport::state_ARRAYSIZE;
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelRoomEntitiesPage_EntitySlot_EntityType_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[6];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[7];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelRoomEntitiesPage_EntitySlot_EntityType_internal_data_[] = {
     524288u, 0u, };
@@ -1356,7 +1387,7 @@ constexpr int NSPanelRoomEntitiesPage_EntitySlot::EntityType_ARRAYSIZE;
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[7];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[8];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelMQTTManagerCommand_MediaPlayerCommand_PlaybackAction_internal_data_[] = {
     327680u, 0u, };
@@ -1379,7 +1410,7 @@ constexpr int NSPanelMQTTManagerCommand_MediaPlayerCommand::PlaybackAction_ARRAY
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelMQTTManagerCommand_CoverCommand_Action_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[8];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[9];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelMQTTManagerCommand_CoverCommand_Action_internal_data_[] = {
     458752u, 0u, };
@@ -1404,7 +1435,7 @@ constexpr int NSPanelMQTTManagerCommand_CoverCommand::Action_ARRAYSIZE;
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelMQTTManagerCommand_AffectLightsOptions_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[9];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[10];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelMQTTManagerCommand_AffectLightsOptions_internal_data_[] = {
     196608u, 0u, };
@@ -1425,7 +1456,7 @@ constexpr int NSPanelMQTTManagerCommand::AffectLightsOptions_ARRAYSIZE;
         // (!defined(_MSC_VER) || (_MSC_VER >= 1900 && _MSC_VER < 1912))
 const ::google::protobuf::EnumDescriptor* NSPanelWarningLevel_descriptor() {
   ::google::protobuf::internal::AssignDescriptors(&descriptor_table_protobuf_5fnspanel_2eproto);
-  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[10];
+  return file_level_enum_descriptors_protobuf_5fnspanel_2eproto[11];
 }
 PROTOBUF_CONSTINIT const uint32_t NSPanelWarningLevel_internal_data_[] = {
     393216u, 0u, };
@@ -1950,9 +1981,9 @@ NSPanelConfig::NSPanelConfig(
                offsetof(Impl_, default_room_),
            reinterpret_cast<const char *>(&from._impl_) +
                offsetof(Impl_, default_room_),
-           offsetof(Impl_, display_orientation_) -
+           offsetof(Impl_, weather_icon_color_) -
                offsetof(Impl_, default_room_) +
-               sizeof(Impl_::display_orientation_));
+               sizeof(Impl_::weather_icon_color_));
 
   // @@protoc_insertion_point(copy_constructor:NSPanelConfig)
 }
@@ -1979,9 +2010,9 @@ inline void NSPanelConfig::SharedCtor(::_pb::Arena* arena) {
   ::memset(reinterpret_cast<char *>(&_impl_) +
                offsetof(Impl_, default_room_),
            0,
-           offsetof(Impl_, display_orientation_) -
+           offsetof(Impl_, weather_icon_color_) -
                offsetof(Impl_, default_room_) +
-               sizeof(Impl_::display_orientation_));
+               sizeof(Impl_::weather_icon_color_));
 }
 NSPanelConfig::~NSPanelConfig() {
   // @@protoc_insertion_point(destructor:NSPanelConfig)
@@ -2019,15 +2050,15 @@ NSPanelConfig::GetClassData() const {
   return _data_.base();
 }
 PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
-const ::_pbi::TcParseTable<5, 41, 2, 160, 9> NSPanelConfig::_table_ = {
+const ::_pbi::TcParseTable<5, 43, 2, 160, 9> NSPanelConfig::_table_ = {
   {
     0,  // no _has_bits_
     0, // no _extensions_
-    49, 248,  // max_field_number, fast_idx_mask
+    51, 248,  // max_field_number, fast_idx_mask
     offsetof(decltype(_table_), field_lookup_table),
     515899392,  // skipmap
     offsetof(decltype(_table_), field_entries),
-    41,  // num_field_entries
+    43,  // num_field_entries
     2,  // num_aux_entries
     offsetof(decltype(_table_), aux_entries),
     &_NSPanelConfig_default_instance_._instance,
@@ -2133,7 +2164,7 @@ const ::_pbi::TcParseTable<5, 41, 2, 160, 9> NSPanelConfig::_table_ = {
      {504, 63, 0, PROTOBUF_FIELD_OFFSET(NSPanelConfig, _impl_.optimistic_mode_)}},
   }}, {{
     33, 0, 2,
-    10, 26, 65534, 40,
+    10, 26, 65528, 40,
     65535, 65535
   }}, {{
     // string name = 1;
@@ -2259,6 +2290,12 @@ const ::_pbi::TcParseTable<5, 41, 2, 160, 9> NSPanelConfig::_table_ = {
     // .NSPanelConfig.NSPanelDisplayOrientation display_orientation = 49;
     {PROTOBUF_FIELD_OFFSET(NSPanelConfig, _impl_.display_orientation_), 0, 0,
     (0 | ::_fl::kFcSingular | ::_fl::kOpenEnum)},
+    // .NSPanelConfig.NSPanelWeatherIconScope weather_icon_animation = 50;
+    {PROTOBUF_FIELD_OFFSET(NSPanelConfig, _impl_.weather_icon_animation_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kOpenEnum)},
+    // .NSPanelConfig.NSPanelWeatherIconScope weather_icon_color = 51;
+    {PROTOBUF_FIELD_OFFSET(NSPanelConfig, _impl_.weather_icon_color_), 0, 0,
+    (0 | ::_fl::kFcSingular | ::_fl::kOpenEnum)},
   }}, {{
     {::_pbi::TcParser::GetTable<::NSPanelConfig_RoomInfo>()},
     {::_pbi::TcParser::GetTable<::NSPanelConfig_Sound>()},
@@ -2291,8 +2328,8 @@ PROTOBUF_NOINLINE void NSPanelConfig::Clear() {
   _impl_.button1_entity_page_topic_.ClearToEmpty();
   _impl_.button2_entity_page_topic_.ClearToEmpty();
   ::memset(&_impl_.default_room_, 0, static_cast<::size_t>(
-      reinterpret_cast<char*>(&_impl_.display_orientation_) -
-      reinterpret_cast<char*>(&_impl_.default_room_)) + sizeof(_impl_.display_orientation_));
+      reinterpret_cast<char*>(&_impl_.weather_icon_color_) -
+      reinterpret_cast<char*>(&_impl_.default_room_)) + sizeof(_impl_.weather_icon_color_));
   _internal_metadata_.Clear<::google::protobuf::UnknownFieldSet>();
 }
 
@@ -2609,6 +2646,20 @@ PROTOBUF_NOINLINE void NSPanelConfig::Clear() {
         49, this->_internal_display_orientation(), target);
   }
 
+  // .NSPanelConfig.NSPanelWeatherIconScope weather_icon_animation = 50;
+  if (this->_internal_weather_icon_animation() != 0) {
+    target = stream->EnsureSpace(target);
+    target = ::_pbi::WireFormatLite::WriteEnumToArray(
+        50, this->_internal_weather_icon_animation(), target);
+  }
+
+  // .NSPanelConfig.NSPanelWeatherIconScope weather_icon_color = 51;
+  if (this->_internal_weather_icon_color() != 0) {
+    target = stream->EnsureSpace(target);
+    target = ::_pbi::WireFormatLite::WriteEnumToArray(
+        51, this->_internal_weather_icon_color(), target);
+  }
+
   if (PROTOBUF_PREDICT_FALSE(_internal_metadata_.have_unknown_fields())) {
     target =
         ::_pbi::WireFormat::InternalSerializeUnknownFieldsToArray(
@@ -2882,6 +2933,18 @@ PROTOBUF_NOINLINE void NSPanelConfig::Clear() {
                   ::_pbi::WireFormatLite::EnumSize(this->_internal_display_orientation());
   }
 
+  // .NSPanelConfig.NSPanelWeatherIconScope weather_icon_animation = 50;
+  if (this->_internal_weather_icon_animation() != 0) {
+    total_size += 2 +
+                  ::_pbi::WireFormatLite::EnumSize(this->_internal_weather_icon_animation());
+  }
+
+  // .NSPanelConfig.NSPanelWeatherIconScope weather_icon_color = 51;
+  if (this->_internal_weather_icon_color() != 0) {
+    total_size += 2 +
+                  ::_pbi::WireFormatLite::EnumSize(this->_internal_weather_icon_color());
+  }
+
   return MaybeComputeUnknownFieldsSize(total_size, &_impl_._cached_size_);
 }
 
@@ -3009,6 +3072,12 @@ void NSPanelConfig::MergeImpl(::google::protobuf::MessageLite& to_msg, const ::g
   if (from._internal_display_orientation() != 0) {
     _this->_impl_.display_orientation_ = from._impl_.display_orientation_;
   }
+  if (from._internal_weather_icon_animation() != 0) {
+    _this->_impl_.weather_icon_animation_ = from._impl_.weather_icon_animation_;
+  }
+  if (from._internal_weather_icon_color() != 0) {
+    _this->_impl_.weather_icon_color_ = from._impl_.weather_icon_color_;
+  }
   _this->_internal_metadata_.MergeFrom<::google::protobuf::UnknownFieldSet>(from._internal_metadata_);
 }
 
@@ -3036,8 +3105,8 @@ void NSPanelConfig::InternalSwap(NSPanelConfig* PROTOBUF_RESTRICT other) {
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.button1_entity_page_topic_, &other->_impl_.button1_entity_page_topic_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.button2_entity_page_topic_, &other->_impl_.button2_entity_page_topic_, arena);
   ::google::protobuf::internal::memswap<
-      PROTOBUF_FIELD_OFFSET(NSPanelConfig, _impl_.display_orientation_)
-      + sizeof(NSPanelConfig::_impl_.display_orientation_)
+      PROTOBUF_FIELD_OFFSET(NSPanelConfig, _impl_.weather_icon_color_)
+      + sizeof(NSPanelConfig::_impl_.weather_icon_color_)
       - PROTOBUF_FIELD_OFFSET(NSPanelConfig, _impl_.default_room_)>(
           reinterpret_cast<char*>(&_impl_.default_room_),
           reinterpret_cast<char*>(&other->_impl_.default_room_));

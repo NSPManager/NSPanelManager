@@ -50,4 +50,6 @@ else:
         "SCHEMA_PATH_PREFIX": "/rest/v2",
         # CsrfOnlyAuthentication isn't a security scheme a client has to choose; there are no credentials.
         "AUTHENTICATION_WHITELIST": [],
+        # Two settings share these choices (weather_icon_animation and weather_icon_color): one enum for both.
+        "ENUM_NAME_OVERRIDES": {"WeatherIconScopeEnum": ["none", "current", "all"]},
     }

@@ -27,6 +27,8 @@ interface ISettings {
   outside_temp_sensor_entity_id: string;
   outside_temp_sensor_provider: string;
   weather_precipitation_format: string;
+  weather_icon_animation: string;
+  weather_icon_color: string;
   raise_to_100_light_level: boolean;
   room_status_backoff_time: number;
   all_rooms_status_backoff_time: number;

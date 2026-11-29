@@ -209,6 +209,77 @@ TEST_F(NSPanelTest, panel_settings_are_sent_in_the_config) {
   EXPECT_FALSE(config->show_screensaver_outside_temperature());
 }
 
+TEST_F(NSPanelTest, weather_icons_default_to_all_coloured_and_animated) {
+  load_panel();
+
+  auto config = last_published_config();
+  ASSERT_TRUE(config.has_value());
+  EXPECT_EQ(config->weather_icon_animation(), NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_ALL);
+  EXPECT_EQ(config->weather_icon_color(), NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_ALL);
+}
+
+TEST_F(NSPanelTest, weather_icon_settings_are_sent_in_the_config) {
+  std::string previous_animation = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::WEATHER_ICON_ANIMATION);
+  std::string previous_color = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::WEATHER_ICON_COLOR);
+  OnExit restore{[&] {
+    MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::WEATHER_ICON_ANIMATION, previous_animation);
+    MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::WEATHER_ICON_COLOR, previous_color);
+  }};
+  const std::pair<std::string, NSPanelConfig_NSPanelWeatherIconScope> scopes[] = {
+      {"none", NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_NONE},
+      {"current", NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_CURRENT},
+      {"all", NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_ALL},
+  };
+  for (auto &[animation, expected_animation] : scopes) {
+    for (auto &[color, expected_color] : scopes) {
+      SCOPED_TRACE(animation + " animated, " + color + " in color");
+      MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::WEATHER_ICON_ANIMATION, animation);
+      MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::WEATHER_ICON_COLOR, color);
+
+      load_panel();
+
+      auto config = last_published_config();
+      ASSERT_TRUE(config.has_value());
+      EXPECT_EQ(config->weather_icon_animation(), expected_animation);
+      EXPECT_EQ(config->weather_icon_color(), expected_color);
+    }
+  }
+}
+
+TEST_F(NSPanelTest, on_off_weather_icon_color_setting_still_works) {
+  std::string previous_color = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::WEATHER_ICON_COLOR);
+  OnExit restore{[&] { MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::WEATHER_ICON_COLOR, previous_color); }};
+  const std::pair<std::string, NSPanelConfig_NSPanelWeatherIconScope> values[] = {
+      {"True", NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_ALL},
+      {"False", NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_NONE},
+  };
+  for (auto &[setting, expected] : values) {
+    SCOPED_TRACE(setting);
+    MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::WEATHER_ICON_COLOR, setting);
+
+    load_panel();
+
+    auto config = last_published_config();
+    ASSERT_TRUE(config.has_value());
+    EXPECT_EQ(config->weather_icon_color(), expected);
+  }
+}
+
+TEST_F(NSPanelTest, unknown_weather_icon_animation_does_not_animate) {
+  std::string previous_animation = MqttManagerConfig::get_setting_with_default<std::string>(MQTT_MANAGER_SETTING::WEATHER_ICON_ANIMATION);
+  OnExit restore{[&] { MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::WEATHER_ICON_ANIMATION, previous_animation); }};
+  MqttManagerConfig::set_setting_value(MQTT_MANAGER_SETTING::WEATHER_ICON_ANIMATION, "spin");
+  ScopedErrorLog log;
+
+  load_panel();
+
+  auto config = last_published_config();
+  ASSERT_TRUE(config.has_value());
+  EXPECT_EQ(config->weather_icon_animation(), NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_NONE);
+  auto errors = log.errors();
+  EXPECT_TRUE(std::any_of(errors.begin(), errors.end(), [](auto &error) { return error.find("Unknown weather icon animation 'spin'") != std::string::npos; }));
+}
+
 TEST_F(NSPanelTest, timezone_rule_is_sent_in_the_config) {
   std::string previous_rule = MqttManagerConfig::timezone_posix_rule;
   OnExit restore_rule{[&] { MqttManagerConfig::timezone_posix_rule = previous_rule; }};

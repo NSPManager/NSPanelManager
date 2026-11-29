@@ -69,6 +69,8 @@ enum MQTT_MANAGER_SETTING {
   USE_FAHRENHEIT,
   WEATHER_UPDATE_INTERVAL,
   WEATHER_WIND_SPEED_FORMAT,
+  WEATHER_ICON_ANIMATION,
+  WEATHER_ICON_COLOR,
   MQTT_WAIT_TIME,
   OPTIMISTIC_MODE,
   LIGHT_TURN_ON_BRIGHTNESS,
@@ -238,6 +240,8 @@ private:
       {MQTT_MANAGER_SETTING::USE_FAHRENHEIT, {"use_fahrenheit", "False"}},
       {MQTT_MANAGER_SETTING::WEATHER_UPDATE_INTERVAL, {"weather_update_interval", "10"}},
       {MQTT_MANAGER_SETTING::WEATHER_WIND_SPEED_FORMAT, {"weather_wind_speed_format", "kmh"}},
+      {MQTT_MANAGER_SETTING::WEATHER_ICON_ANIMATION, {"weather_icon_animation", "all"}}, // "none", "current" or "all"
+      {MQTT_MANAGER_SETTING::WEATHER_ICON_COLOR, {"weather_icon_color", "all"}},         // "none", "current" or "all"
       {MQTT_MANAGER_SETTING::MQTT_WAIT_TIME, {"mqtt_wait_time", "1000"}},
       {MQTT_MANAGER_SETTING::OPTIMISTIC_MODE, {"optimistic_mode", "True"}},
       {MQTT_MANAGER_SETTING::LIGHT_TURN_ON_BRIGHTNESS, {"light_turn_on_brightness", "50"}},

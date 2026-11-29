@@ -440,6 +440,21 @@ void NSPanel::send_config() {
     config.set_show_screensaver_outside_temperature(false);
   }
 
+  // Which of the screensaver's weather icons move and which are in colour: "none", "current" or "all".
+  auto weather_icon_scope = [](MQTT_MANAGER_SETTING setting, const char *name) {
+    std::string value = MqttManagerConfig::get_setting_with_default<std::string>(setting);
+    if (value.compare("all") == 0 || value.compare("True") == 0) { // "True": the colour setting was once on/off
+      return NSPanelConfig_NSPanelWeatherIconScope::NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_ALL;
+    } else if (value.compare("current") == 0) {
+      return NSPanelConfig_NSPanelWeatherIconScope::NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_CURRENT;
+    } else if (value.compare("none") != 0 && value.compare("False") != 0) {
+      SPDLOG_ERROR("Unknown weather icon {} '{}', will use none.", name, value);
+    }
+    return NSPanelConfig_NSPanelWeatherIconScope::NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_NONE;
+  };
+  config.set_weather_icon_animation(weather_icon_scope(MQTT_MANAGER_SETTING::WEATHER_ICON_ANIMATION, "animation"));
+  config.set_weather_icon_color(weather_icon_scope(MQTT_MANAGER_SETTING::WEATHER_ICON_COLOR, "color"));
+
   try {
     auto relay_group_binding = database_manager::database.get_all<database_manager::NSPanelRelayGroupBinding>(
         sqlite_orm::where(sqlite_orm::c(&database_manager::NSPanelRelayGroupBinding::relay_num) == 1) and sqlite_orm::c(&database_manager::NSPanelRelayGroupBinding::nspanel_id) == this->_id);

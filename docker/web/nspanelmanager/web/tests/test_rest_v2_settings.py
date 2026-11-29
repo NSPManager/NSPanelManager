@@ -81,6 +81,8 @@ LEGACY_ROWS = {
     "weather_update_interval": "10",
     "weather_wind_speed_format": "kmh",
     "weather_precipitation_format": "mm",
+    "weather_icon_animation": "current",
+    "weather_icon_color": "current",
     "outside_temp_sensor_provider": "home_assistant",
     "outside_temp_sensor_entity_id": "sensor.outside",
     "date_format": "%a %d/%m %Y",
@@ -130,6 +132,8 @@ CHOICES = {
     "screensaver_mode": ["with_background", "without_background", "datetime_with_background", "datetime_without_background", "no_screensaver"],
     "weather_wind_speed_format": ["kmh", "ms", "mph", "knots"],
     "weather_precipitation_format": ["mm", "inch"],
+    "weather_icon_animation": ["none", "current", "all"],
+    "weather_icon_color": ["none", "current", "all"],
     "outside_temp_sensor_provider": ["", "home_assistant", "openhab"],
 }
 
@@ -347,7 +351,7 @@ class ManagerParityTests(RestV2TestCase):
         def radio_values(name):
             return re.findall(rf'type="radio" name="{name}" value="([^"]*)"', weather_page)
 
-        for setting, form_name in (("weather_wind_speed_format", "wind_speed_format"), ("weather_precipitation_format", "precipitation_format")):
+        for setting, form_name in (("weather_wind_speed_format", "wind_speed_format"), ("weather_precipitation_format", "precipitation_format"), ("weather_icon_animation", "weather_icon_animation"), ("weather_icon_color", "weather_icon_color")):
             with self.subTest(name=setting):
                 self.assertTrue(radio_values(form_name), f"Couldn't find the weather page's values for {setting}")
                 self.assertEqual(sorted(SettingsUpdateSerializer().fields[setting].choices), sorted(radio_values(form_name)))

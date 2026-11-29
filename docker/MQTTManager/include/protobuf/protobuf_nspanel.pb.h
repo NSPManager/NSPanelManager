@@ -293,6 +293,40 @@ inline bool NSPanelConfig_NSPanelDisplayOrientation_Parse(absl::string_view name
   return ::google::protobuf::internal::ParseNamedEnum<NSPanelConfig_NSPanelDisplayOrientation>(
       NSPanelConfig_NSPanelDisplayOrientation_descriptor(), name, value);
 }
+enum NSPanelConfig_NSPanelWeatherIconScope : int {
+  NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_NONE = 0,
+  NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_CURRENT = 1,
+  NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_ALL = 2,
+  NSPanelConfig_NSPanelWeatherIconScope_NSPanelConfig_NSPanelWeatherIconScope_INT_MIN_SENTINEL_DO_NOT_USE_ =
+      std::numeric_limits<::int32_t>::min(),
+  NSPanelConfig_NSPanelWeatherIconScope_NSPanelConfig_NSPanelWeatherIconScope_INT_MAX_SENTINEL_DO_NOT_USE_ =
+      std::numeric_limits<::int32_t>::max(),
+};
+
+bool NSPanelConfig_NSPanelWeatherIconScope_IsValid(int value);
+extern const uint32_t NSPanelConfig_NSPanelWeatherIconScope_internal_data_[];
+constexpr NSPanelConfig_NSPanelWeatherIconScope NSPanelConfig_NSPanelWeatherIconScope_NSPanelWeatherIconScope_MIN = static_cast<NSPanelConfig_NSPanelWeatherIconScope>(0);
+constexpr NSPanelConfig_NSPanelWeatherIconScope NSPanelConfig_NSPanelWeatherIconScope_NSPanelWeatherIconScope_MAX = static_cast<NSPanelConfig_NSPanelWeatherIconScope>(2);
+constexpr int NSPanelConfig_NSPanelWeatherIconScope_NSPanelWeatherIconScope_ARRAYSIZE = 2 + 1;
+const ::google::protobuf::EnumDescriptor*
+NSPanelConfig_NSPanelWeatherIconScope_descriptor();
+template <typename T>
+const std::string& NSPanelConfig_NSPanelWeatherIconScope_Name(T value) {
+  static_assert(std::is_same<T, NSPanelConfig_NSPanelWeatherIconScope>::value ||
+                    std::is_integral<T>::value,
+                "Incorrect type passed to NSPanelWeatherIconScope_Name().");
+  return NSPanelConfig_NSPanelWeatherIconScope_Name(static_cast<NSPanelConfig_NSPanelWeatherIconScope>(value));
+}
+template <>
+inline const std::string& NSPanelConfig_NSPanelWeatherIconScope_Name(NSPanelConfig_NSPanelWeatherIconScope value) {
+  return ::google::protobuf::internal::NameOfDenseEnum<NSPanelConfig_NSPanelWeatherIconScope_descriptor,
+                                                 0, 2>(
+      static_cast<int>(value));
+}
+inline bool NSPanelConfig_NSPanelWeatherIconScope_Parse(absl::string_view name, NSPanelConfig_NSPanelWeatherIconScope* value) {
+  return ::google::protobuf::internal::ParseNamedEnum<NSPanelConfig_NSPanelWeatherIconScope>(
+      NSPanelConfig_NSPanelWeatherIconScope_descriptor(), name, value);
+}
 enum NSPanelStatusReport_state : int {
   NSPanelStatusReport_state_ONLINE = 0,
   NSPanelStatusReport_state_OFFLINE = 1,
@@ -5793,6 +5827,26 @@ class NSPanelConfig final : public ::google::protobuf::Message
   static inline bool NSPanelDisplayOrientation_Parse(absl::string_view name, NSPanelDisplayOrientation* value) {
     return NSPanelConfig_NSPanelDisplayOrientation_Parse(name, value);
   }
+  using NSPanelWeatherIconScope = NSPanelConfig_NSPanelWeatherIconScope;
+  static constexpr NSPanelWeatherIconScope WEATHER_ICONS_NONE = NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_NONE;
+  static constexpr NSPanelWeatherIconScope WEATHER_ICONS_CURRENT = NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_CURRENT;
+  static constexpr NSPanelWeatherIconScope WEATHER_ICONS_ALL = NSPanelConfig_NSPanelWeatherIconScope_WEATHER_ICONS_ALL;
+  static inline bool NSPanelWeatherIconScope_IsValid(int value) {
+    return NSPanelConfig_NSPanelWeatherIconScope_IsValid(value);
+  }
+  static constexpr NSPanelWeatherIconScope NSPanelWeatherIconScope_MIN = NSPanelConfig_NSPanelWeatherIconScope_NSPanelWeatherIconScope_MIN;
+  static constexpr NSPanelWeatherIconScope NSPanelWeatherIconScope_MAX = NSPanelConfig_NSPanelWeatherIconScope_NSPanelWeatherIconScope_MAX;
+  static constexpr int NSPanelWeatherIconScope_ARRAYSIZE = NSPanelConfig_NSPanelWeatherIconScope_NSPanelWeatherIconScope_ARRAYSIZE;
+  static inline const ::google::protobuf::EnumDescriptor* NSPanelWeatherIconScope_descriptor() {
+    return NSPanelConfig_NSPanelWeatherIconScope_descriptor();
+  }
+  template <typename T>
+  static inline const std::string& NSPanelWeatherIconScope_Name(T value) {
+    return NSPanelConfig_NSPanelWeatherIconScope_Name(value);
+  }
+  static inline bool NSPanelWeatherIconScope_Parse(absl::string_view name, NSPanelWeatherIconScope* value) {
+    return NSPanelConfig_NSPanelWeatherIconScope_Parse(name, value);
+  }
 
   // accessors -------------------------------------------------------
   enum : int {
@@ -5837,6 +5891,8 @@ class NSPanelConfig final : public ::google::protobuf::Message
     kButton2LowerTemperatureFieldNumber = 43,
     kButton2UpperTemperatureFieldNumber = 44,
     kDisplayOrientationFieldNumber = 49,
+    kWeatherIconAnimationFieldNumber = 50,
+    kWeatherIconColorFieldNumber = 51,
   };
   // repeated .NSPanelConfig.RoomInfo room_infos = 17;
   int room_infos_size() const;
@@ -6316,12 +6372,32 @@ class NSPanelConfig final : public ::google::protobuf::Message
   void _internal_set_display_orientation(::NSPanelConfig_NSPanelDisplayOrientation value);
 
   public:
+  // .NSPanelConfig.NSPanelWeatherIconScope weather_icon_animation = 50;
+  void clear_weather_icon_animation() ;
+  ::NSPanelConfig_NSPanelWeatherIconScope weather_icon_animation() const;
+  void set_weather_icon_animation(::NSPanelConfig_NSPanelWeatherIconScope value);
+
+  private:
+  ::NSPanelConfig_NSPanelWeatherIconScope _internal_weather_icon_animation() const;
+  void _internal_set_weather_icon_animation(::NSPanelConfig_NSPanelWeatherIconScope value);
+
+  public:
+  // .NSPanelConfig.NSPanelWeatherIconScope weather_icon_color = 51;
+  void clear_weather_icon_color() ;
+  ::NSPanelConfig_NSPanelWeatherIconScope weather_icon_color() const;
+  void set_weather_icon_color(::NSPanelConfig_NSPanelWeatherIconScope value);
+
+  private:
+  ::NSPanelConfig_NSPanelWeatherIconScope _internal_weather_icon_color() const;
+  void _internal_set_weather_icon_color(::NSPanelConfig_NSPanelWeatherIconScope value);
+
+  public:
   // @@protoc_insertion_point(class_scope:NSPanelConfig)
  private:
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
   static const ::google::protobuf::internal::TcParseTable<
-      5, 41, 2,
+      5, 43, 2,
       160, 9>
       _table_;
 
@@ -6386,6 +6462,8 @@ class NSPanelConfig final : public ::google::protobuf::Message
     ::int32_t button2_lower_temperature_;
     ::int32_t button2_upper_temperature_;
     int display_orientation_;
+    int weather_icon_animation_;
+    int weather_icon_color_;
     mutable ::google::protobuf::internal::CachedSize _cached_size_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
@@ -7764,6 +7842,50 @@ inline ::NSPanelConfig_NSPanelDisplayOrientation NSPanelConfig::_internal_displa
 inline void NSPanelConfig::_internal_set_display_orientation(::NSPanelConfig_NSPanelDisplayOrientation value) {
   ::google::protobuf::internal::TSanWrite(&_impl_);
   _impl_.display_orientation_ = value;
+}
+
+// .NSPanelConfig.NSPanelWeatherIconScope weather_icon_animation = 50;
+inline void NSPanelConfig::clear_weather_icon_animation() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.weather_icon_animation_ = 0;
+}
+inline ::NSPanelConfig_NSPanelWeatherIconScope NSPanelConfig::weather_icon_animation() const {
+  // @@protoc_insertion_point(field_get:NSPanelConfig.weather_icon_animation)
+  return _internal_weather_icon_animation();
+}
+inline void NSPanelConfig::set_weather_icon_animation(::NSPanelConfig_NSPanelWeatherIconScope value) {
+  _internal_set_weather_icon_animation(value);
+  // @@protoc_insertion_point(field_set:NSPanelConfig.weather_icon_animation)
+}
+inline ::NSPanelConfig_NSPanelWeatherIconScope NSPanelConfig::_internal_weather_icon_animation() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::NSPanelConfig_NSPanelWeatherIconScope>(_impl_.weather_icon_animation_);
+}
+inline void NSPanelConfig::_internal_set_weather_icon_animation(::NSPanelConfig_NSPanelWeatherIconScope value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.weather_icon_animation_ = value;
+}
+
+// .NSPanelConfig.NSPanelWeatherIconScope weather_icon_color = 51;
+inline void NSPanelConfig::clear_weather_icon_color() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.weather_icon_color_ = 0;
+}
+inline ::NSPanelConfig_NSPanelWeatherIconScope NSPanelConfig::weather_icon_color() const {
+  // @@protoc_insertion_point(field_get:NSPanelConfig.weather_icon_color)
+  return _internal_weather_icon_color();
+}
+inline void NSPanelConfig::set_weather_icon_color(::NSPanelConfig_NSPanelWeatherIconScope value) {
+  _internal_set_weather_icon_color(value);
+  // @@protoc_insertion_point(field_set:NSPanelConfig.weather_icon_color)
+}
+inline ::NSPanelConfig_NSPanelWeatherIconScope NSPanelConfig::_internal_weather_icon_color() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return static_cast<::NSPanelConfig_NSPanelWeatherIconScope>(_impl_.weather_icon_color_);
+}
+inline void NSPanelConfig::_internal_set_weather_icon_color(::NSPanelConfig_NSPanelWeatherIconScope value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.weather_icon_color_ = value;
 }
 
 // -------------------------------------------------------------------
@@ -11781,6 +11903,12 @@ struct is_proto_enum<::NSPanelConfig_NSPanelDisplayOrientation> : std::true_type
 template <>
 inline const EnumDescriptor* GetEnumDescriptor<::NSPanelConfig_NSPanelDisplayOrientation>() {
   return ::NSPanelConfig_NSPanelDisplayOrientation_descriptor();
+}
+template <>
+struct is_proto_enum<::NSPanelConfig_NSPanelWeatherIconScope> : std::true_type {};
+template <>
+inline const EnumDescriptor* GetEnumDescriptor<::NSPanelConfig_NSPanelWeatherIconScope>() {
+  return ::NSPanelConfig_NSPanelWeatherIconScope_descriptor();
 }
 template <>
 struct is_proto_enum<::NSPanelStatusReport_state> : std::true_type {};

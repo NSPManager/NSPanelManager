@@ -107,6 +107,17 @@ message NSPanelConfig {
     PORTRAIT = 2;           // US panel mounted vertically
   }
   NSPanelDisplayOrientation display_orientation = 49;
+
+  // Which of the screensaver's weather icons move, and which are in colour (yellow sun, blue rain,
+  // ...) instead of white. The default (0) is none: white icons that do not move, as from a manager
+  // without these fields.
+  enum NSPanelWeatherIconScope {
+    WEATHER_ICONS_NONE = 0;    // No icon
+    WEATHER_ICONS_CURRENT = 1; // Only the icon of the current weather
+    WEATHER_ICONS_ALL = 2;     // The current weather's and the forecast's icons; animations in step
+  }
+  NSPanelWeatherIconScope weather_icon_animation = 50;
+  NSPanelWeatherIconScope weather_icon_color = 51;
 }
 
 enum NSPanelWarningLevel {

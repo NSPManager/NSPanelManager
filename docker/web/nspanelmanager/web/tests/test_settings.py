@@ -52,6 +52,8 @@ WEATHER_FORM = {
     "date_format": "%d/%m/%Y",
     "clock_us_style": "False",
     "use_fahrenheit": "True",
+    "weather_icon_animation": "current",
+    "weather_icon_color": "none",
 }
 
 
@@ -65,6 +67,29 @@ class WeatherAndThemeTests(NSPMTestCase):
         self.assertEqual(setting("outside_temp_sensor_entity_id"), "sensor.outside")
         self.assertEqual(setting("use_fahrenheit"), "True")
         self.assertManagerReloaded(times=1)
+
+    def test_save_weather_icon_settings(self):
+        for animation, color in (("none", "all"), ("current", "none"), ("all", "current")):
+            with self.subTest(animation=animation, color=color):
+                self.client.post(reverse("weather_and_time"), WEATHER_FORM | {"weather_icon_animation": animation, "weather_icon_color": color})
+
+                self.assertEqual(setting("weather_icon_animation"), animation)
+                self.assertEqual(setting("weather_icon_color"), color)
+                page = self.client.get(reverse("weather_and_time")).content.decode()
+                self.assertRegex(page, rf'name="weather_icon_animation" value="{animation}" checked')
+                self.assertRegex(page, rf'name="weather_icon_color" value="{color}" checked')
+
+    def test_weather_form_without_icon_settings_keeps_them(self):
+        # A page loaded before an upgrade does not post them.
+        set_setting_value("weather_icon_animation", "current")
+        set_setting_value("weather_icon_color", "none")
+        form = {k: v for k, v in WEATHER_FORM.items() if not k.startswith("weather_icon_")}
+
+        response = self.client.post(reverse("weather_and_time"), form | {"weather_icon_animation": "spin", "weather_icon_color": "True"})
+
+        self.assertRedirects(response, reverse("weather_and_time"), fetch_redirect_response=False)
+        self.assertEqual(setting("weather_icon_animation"), "current")
+        self.assertEqual(setting("weather_icon_color"), "none")
 
     def test_weather_form_missing_field_is_rejected(self):
         form = {k: v for k, v in WEATHER_FORM.items() if k != "use_fahrenheit"}

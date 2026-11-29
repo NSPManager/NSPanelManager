@@ -198,6 +198,8 @@ class SettingsUpdateSerializer(serializers.Serializer):
     weather_update_interval = _int(1, help_text="Minutes between weather updates.")
     weather_wind_speed_format = StrictChoiceField(choices=["kmh", "ms", "mph", "knots"])
     weather_precipitation_format = StrictChoiceField(choices=["mm", "inch"])
+    weather_icon_animation = StrictChoiceField(choices=["none", "current", "all"], help_text="Which screensaver weather icons move: none, the current weather's only, or all.")
+    weather_icon_color = StrictChoiceField(choices=["none", "current", "all"], help_text="Which screensaver weather icons are in color instead of white: none, the current weather's only, or all.")
     outside_temp_sensor_provider = StrictChoiceField(choices=["home_assistant", "openhab"], allow_blank=True, help_text="Blank for no sensor.")
     outside_temp_sensor_entity_id = _trimmed()
     date_format = _text(allow_blank=False, help_text="strftime() format.")
