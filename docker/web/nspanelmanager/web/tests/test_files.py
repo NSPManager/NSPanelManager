@@ -123,23 +123,21 @@ class TFTTests(FileTestCase):
     def panel_tft(self, **headers):
         return self.client.get(reverse("download_tft", kwargs={"panel_id": self.panel.id}), **headers).content
 
-    def configure_panel(self, is_us_panel="False", orientation=None, tft="tft1"):
+    def configure_panel(self, is_us_panel="False", orientation=None):
         set_nspanel_setting_value(self.panel.id, "is_us_panel", is_us_panel)
-        set_nspanel_setting_value(self.panel.id, "selected_tft", tft)
         if orientation:
             set_nspanel_setting_value(self.panel.id, "us_panel_orientation", orientation)
 
-    def test_each_panel_gets_the_image_for_its_type_and_selected_tft(self):
-        for tft_file_type in ("eu1", "eu3", "us2", "us4_horizontal_mirrored"):
-            self.upload_tft(tft_file_type, tft_file_type.encode())
+    def test_each_panel_gets_the_gui_for_its_type_and_orientation(self):
+        for gui in ("eu", "us_vertical", "us_horizontal_mirrored"):
+            self.upload_tft(gui, gui.encode())
 
         cases = [
-            ({}, b"eu1"),  # defaults: EU panel, tft1
-            ({"tft": "tft3"}, b"eu3"),
-            ({"is_us_panel": "True", "orientation": "vertical", "tft": "tft2"}, b"us2"),
+            ({}, b"eu"),  # default: EU panel
+            ({"is_us_panel": "True", "orientation": "vertical"}, b"us_vertical"),
             # A horizontal US panel has the same screen orientation as an EU panel.
-            ({"is_us_panel": "True", "orientation": "horizontal", "tft": "tft3"}, b"eu3"),
-            ({"is_us_panel": "True", "orientation": "horizontal_mirrored", "tft": "tft4"}, b"us4_horizontal_mirrored"),
+            ({"is_us_panel": "True", "orientation": "horizontal"}, b"eu"),
+            ({"is_us_panel": "True", "orientation": "horizontal_mirrored"}, b"us_horizontal_mirrored"),
         ]
         for config, expected in cases:
             with self.subTest(config=config):
@@ -148,15 +146,27 @@ class TFTTests(FileTestCase):
                 self.assertEqual(self.client.get(reverse("checksum_tft_file", kwargs={"panel_id": self.panel.id})).content.decode(), md5(expected))
 
     def test_tft_range_download(self):
-        self.upload_tft("eu1", FIRMWARE)
+        self.upload_tft("eu", FIRMWARE)
 
         self.assertEqual(self.panel_tft(HTTP_RANGE="bytes=10-20"), FIRMWARE[10:20])
+        self.assertEqual(self.panel_tft(HTTP_RANGE="bytes=1000-"), FIRMWARE[1000:])
+
+    def test_missing_gui_is_not_found(self):
+        response = self.client.get(reverse("download_tft", kwargs={"panel_id": self.panel.id}))
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_upload_replaces_previous_gui(self):
+        self.upload_tft("eu", b"old")
+        self.upload_tft("eu", b"new")
+
+        self.assertEqual(self.panel_tft(), b"new")
 
     def test_upload_reloads_manager(self):
-        self.upload_tft("eu1", FIRMWARE)
+        self.upload_tft("eu", FIRMWARE)
 
         self.assertManagerReloaded(times=1)
 
     def test_unknown_tft_type_is_rejected(self):
-        self.assertEqual(self.upload_tft("eu9", FIRMWARE).status_code, 500)
+        self.assertEqual(self.upload_tft("eu1", FIRMWARE).status_code, 500)
         self.assertManagerNotReloaded()

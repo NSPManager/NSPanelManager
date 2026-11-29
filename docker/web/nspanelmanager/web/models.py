@@ -1,3 +1,6 @@
+import os
+from django.conf import settings
+from django.core.files.storage import FileSystemStorage
 from datetime import datetime
 from logging import NullHandler
 
@@ -126,6 +129,39 @@ class IconPackIcon(models.Model):
 
     name = models.CharField(max_length=128, unique=True)  # MDI name, e.g. "lamp"
     code_point = models.IntegerField(unique=True)
+
+
+class _BackgroundStorage(FileSystemStorage):
+    """
+    Where background library images are stored: <DATA_DIR>/backgrounds, next to the database, so
+    they survive updates of the container like the rest of the user's data.
+    """
+
+    @property
+    def base_location(self):
+        return os.path.join(settings.DATA_DIR, "backgrounds")
+
+    @property
+    def location(self):
+        return os.path.abspath(self.base_location)
+
+
+_background_storage = _BackgroundStorage()
+
+
+def background_storage():
+    return _background_storage
+
+
+class BackgroundImage(models.Model):
+    """
+    An image in the background library. Each panel can show one as the background of its LVGL
+    interface, see web/background.py. Stored as a PNG, at most STORED_MAX_SIZE on its longest side.
+    """
+
+    name = models.CharField(max_length=100)
+    image = models.FileField(storage=background_storage)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
 
 
 class LightState(models.Model):

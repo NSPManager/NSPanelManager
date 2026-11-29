@@ -129,18 +129,16 @@ public:
   static std::expected<std::string, bool> get_firmware_custom_checksum();
   static std::expected<std::string, bool> get_littlefs_sonoff_checksum();
   static std::expected<std::string, bool> get_littlefs_custom_checksum();
-  static std::expected<std::string, bool> get_eu_tft1_checksum();
-  static std::expected<std::string, bool> get_eu_tft2_checksum();
-  static std::expected<std::string, bool> get_eu_tft3_checksum();
-  static std::expected<std::string, bool> get_eu_tft4_checksum();
-  static std::expected<std::string, bool> get_us_tft1_checksum();
-  static std::expected<std::string, bool> get_us_tft2_checksum();
-  static std::expected<std::string, bool> get_us_tft3_checksum();
-  static std::expected<std::string, bool> get_us_tft4_checksum();
-  static std::expected<std::string, bool> get_us_horizontal_mirrored_tft1_checksum();
-  static std::expected<std::string, bool> get_us_horizontal_mirrored_tft2_checksum();
-  static std::expected<std::string, bool> get_us_horizontal_mirrored_tft3_checksum();
-  static std::expected<std::string, bool> get_us_horizontal_mirrored_tft4_checksum();
+  /**
+   * The GUI (TFT file) files for the panels' displays: one per screen and orientation. A US panel in
+   * horizontal orientation (buttons on the right) has the EU panel's screen and orientation, so it uses EU.
+   */
+  enum class TftFile {
+    EU,
+    US_VERTICAL,
+    US_HORIZONTAL_MIRRORED,
+  };
+  static std::expected<std::string, bool> get_tft_checksum(TftFile file);
 
   /**
    * Attach a callback to be called when config has been fully loaded.
@@ -159,6 +157,11 @@ public:
   }
 
 private:
+  /**
+   * Where a GUI file is, as the web interface stores it.
+   */
+  static std::string _tft_file_path(TftFile file);
+
   // Mutex to make sure only one thread can load settings at the time
   static inline std::mutex _config_load_mutex;
 

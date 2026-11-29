@@ -33,113 +33,141 @@
     {% RC "NSPanelWarnings" nspanel_mac=panel_info.data.mac_address %}
 </div>
 
-<!-- NSPanel select background modal -->
-{% static "" as static_prefix %}
+
+<!-- Background library -->
 <script>
-  function selectBackground(background, image) {
-    $("#selected_tft").val("tft" + background);
-    $("#eu-panel-example-image").attr("src", "{{ static_prefix }}HMI_files/eu/output_tft" + background + "/example.png");
-    $("#us-panel-horizontal-example-image").attr("src", "{{ static_prefix }}HMI_files/eu/output_tft" + background + "/example.png");
-    $("#us-panel-horizontal-mirrored-example-image").attr("src", "{{ static_prefix }}HMI_files/eu/output_tft" + background + "/example.png");
-    $("#us-panel-vertical-example-image").attr("src", "{{ static_prefix }}HMI_files/us/output_tft" + background + "/example.png");
-    select_background_modal.close();
+  const BACKGROUND_PREVIEW_URL = "{{ ingress_path }}{% url 'background_preview' %}";
+  const BACKGROUNDS_URL = "{{ ingress_path }}{% url 'rest_backgrounds' %}";
+
+  function backgroundOrientation() {
+    return $("#panel_type").val() == "us_vertical" ? "portrait" : "landscape";
   }
 
-  function openBackgroundSelector() {
-      const modal = document.getElementById('select_background_modal');
+  function backgroundPreviewUrl(background, orientation) {
+    return BACKGROUND_PREVIEW_URL + "?background=" + encodeURIComponent(background) + "&orientation=" + orientation;
+  }
 
-      $(".eu-backgrounds").addClass("hidden");
-      $(".us-vertical-backgrounds").addClass("hidden");
-      $(".us-horizontal-backgrounds").addClass("hidden");
-      $(".us-horizontal-mirrored-backgrounds").addClass("hidden");
+  function csrfToken() {
+    return $("input[name=csrfmiddlewaretoken]").first().val();
+  }
 
-      var panel_type = $("#panel_type").val();
-      if(panel_type == "eu") {
-        $(".eu-backgrounds").removeClass("hidden");
-      } else if(panel_type == "us_vertical") {
-        $(".us-vertical-backgrounds").removeClass("hidden");
-      } else if(panel_type == "us_horizontal") {
-        $(".us-horizontal-backgrounds").removeClass("hidden");
-      } else if(panel_type == "us_horizontal_mirrored") {
-        $(".us-horizontal-mirrored-backgrounds").removeClass("hidden");
+  // Show the chosen background in the panel previews and the library, and save it with the settings.
+  function showSelectedBackground() {
+    const selected = $("#background").val();
+    $(".background-preview").each(function () {
+      this.src = backgroundPreviewUrl(selected, this.dataset.orientation);
+    });
+    $(".background-tile").each(function () {
+      $(this).toggleClass("ring-4 ring-primary", this.dataset.background == selected);
+    });
+  }
+
+  function selectBackground(background) {
+    $("#background").val(background);
+    showSelectedBackground();
+    background_library_modal.close();
+  }
+
+  function addBackgroundTile(background, name, deletable) {
+    const tile = $(`
+      <div class="background-tile relative rounded-md overflow-hidden bg-base-300 cursor-pointer" title="Use this background">
+        <img class="w-full object-cover" alt="">
+        <div class="p-1 text-xs truncate"></div>
+      </div>`);
+    tile.attr("data-background", background);
+    tile.find("img").attr("src", backgroundPreviewUrl(background, backgroundOrientation())).attr("alt", name);
+    tile.find("div").text(name);
+    tile.on("click", () => selectBackground(background));
+    if (deletable) {
+      const remove = $(`<button type="button" class="btn btn-xs btn-circle btn-error absolute top-1 right-1" title="Remove from the library"><span class="mdi mdi-delete"></span></button>`);
+      remove.on("click", (event) => {
+        event.stopPropagation();
+        deleteBackground(background, name, tile);
+      });
+      tile.append(remove);
+    }
+    $("#background_tiles").append(tile);
+  }
+
+  async function openBackgroundLibrary() {
+    $("#background_tiles").empty();
+    addBackgroundTile("", "Default (blue gradient)", false);
+    addBackgroundTile("none", "No background", false);
+    background_library_modal.showModal();
+    try {
+      const response = await fetch(BACKGROUNDS_URL);
+      const data = await response.json();
+      // Built-in samples, made for how the panel draws: quick to redraw, and they can not be removed.
+      for (const sample of data.samples || []) {
+        addBackgroundTile(sample.value, sample.name, false);
       }
+      for (const background of data.backgrounds) {
+        addBackgroundTile(background.value, background.name, true);
+      }
+    } catch (error) {
+      $("#background_upload_error").text("Could not load the background library: " + error);
+    }
+    showSelectedBackground();
+  }
 
-      modal.showModal();
+  async function uploadBackground(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const form = new FormData();
+    form.append("image", file);
+    $("#background_upload_error").text("");
+    $("#background_upload_progress").removeClass("hidden");
+    try {
+      const response = await fetch(BACKGROUNDS_URL, { method: "POST", body: form, headers: { "X-CSRFToken": csrfToken() } });
+      const data = await response.json();
+      if (!response.ok) {
+        $("#background_upload_error").text(data.message || "Upload failed.");
+      } else {
+        addBackgroundTile(data.value, data.name, true);
+        showSelectedBackground();
+      }
+    } catch (error) {
+      $("#background_upload_error").text("Upload failed: " + error);
+    } finally {
+      $("#background_upload_progress").addClass("hidden");
+      input.value = "";
+    }
+  }
+
+  async function deleteBackground(background, name, tile) {
+    if (!confirm(`Remove "${name}" from the background library? Panels using it will show the default background.`)) return;
+    const response = await fetch(BACKGROUNDS_URL + "/" + background, { method: "DELETE", headers: { "X-CSRFToken": csrfToken() } });
+    if (!response.ok) {
+      $("#background_upload_error").text("Could not remove the background.");
+      return;
+    }
+    tile.remove();
+    if ($("#background").val() == background) {
+      $("#background").val(""); // The manager has moved panels using it to the default
+      showSelectedBackground();
+    }
   }
 </script>
-<dialog id="select_background_modal" class="modal">
-    <div class="modal-box max-w-2xl">
+<dialog id="background_library_modal" class="modal">
+    <div class="modal-box max-w-3xl">
         <form method="dialog">
             <button class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">✕</button>
         </form>
-
-        <!-- 69x69 without frame EU panel -->
-        <div class="grid md:grid-cols-2 content-start gap-2 mb-2 eu-backgrounds">
-            {% for i in "1234" %}
-            <div class="relative mx-auto border-base-300 bg-base-300 border-[0.5rem] rounded-[0.5rem] h-[300px] w-[300px] mt-4">
-                <div class="rounded-[0.2rem] w-full h-[77%] bg-black flex justify-center items-center">
-                    <img src="{{ ingress_path }}{{ static_prefix }}HMI_files/eu/output_tft{{ i }}/example.png" alt="Display example" class="p-[22.2px] object-fill">
-                </div> <!-- screen -->
-                <button onclick="selectBackground('{{ i }}', '{{ ingress_path }}{{ static_prefix }}HMI_files/eu/output_tft{{ i }}/example.png')" class="absolute top-0 left-0 rounded-[0.2rem] w-full h-[77%] opacity-0 flex justify-center items-center hover:backdrop-blur-sm transition-all duration-[20ms] hover:opacity-100 cursor-pointer" title="Select background">
-                    <span class="text-2xl text-success mdi mdi-check-circle"></span>
-                </button> <!-- Select background overlay -->
-                <div class="rounded-[0.2rem] w-[49%] h-[21.5%] bg-base-200 absolute bottom-0"></div> <!-- Left button -->
-                <div class="rounded-[0.2rem] w-[49%] h-[21.5%] bg-base-200 absolute bottom-0 right-0"></div> <!-- Right button -->
-            </div>
-            {% endfor %}
+        <h3 class="text-lg font-bold">Background</h3>
+        <p class="text-sm opacity-70 mb-2">Choose the background for this panel, or add images to the library. Images are scaled to cover the screen and cropped to it.</p>
+        <div class="mb-2">
+            {% component "alert" style="alert alert-soft" level="warning" text="A detailed background makes the panel slower. Whenever something on the screen changes, the panel redraws that area, including the background behind it, and sends its pixels to the display over a serial connection. Pixels that repeat the one before them are compressed to almost nothing, so a background where each row is a single colour, like the default gradient, costs very little. A photo or other detailed image has almost no repeated pixels, so nearly every pixel is sent as is: about 300 KB for a full screen, which takes close to a second. Changing page becomes noticeably slower, and things that update often, such as sliders or the progress bar of a media player, can lag. For a quick panel, use simple backgrounds: solid colours, or bands and gradients that run from top to bottom (a gradient from left to right changes colour along every row and compresses badly)." %}{% endcomponent %}
         </div>
-
-        <!-- 69 x 115mm without frame US vertical -->
-        <div class="grid md:grid-cols-2 content-start gap-2 mb-2 us-vertical-backgrounds">
-            {% for i in "1234" %}
-            <div class="relative mx-auto border-base-300 bg-base-300 border-[0.5rem] rounded-[0.5rem] h-[500px] w-[300px] mt-4">
-                <div class="rounded-[0.2rem] w-full h-[81.5%] bg-black flex justify-center items-center">
-                    <img src="{{ ingress_path }}{{ static_prefix }}HMI_files/us/output_tft{{ i }}/example.png" alt="Display example" class="p-[22.2px] object-fill">
-                </div> <!-- screen -->
-                <button onclick="selectBackground('{{ i }}', '{{ ingress_path }}{{ static_prefix }}HMI_files/us/output_tft{{ i }}/example.png')" class="absolute top-0 left-0 rounded-[0.2rem] w-full h-[81.5%] opacity-0 flex justify-center items-center hover:backdrop-blur-sm transition-all duration-[20ms] hover:opacity-100 cursor-pointer" title="Select background">
-                    <span class="mdi mdi-check-circle"></span>
-                </button> <!-- Select background overlay -->
-                <div class="rounded-[0.2rem] w-[49%] h-[15.6%] bg-base-200 absolute bottom-0"></div> <!-- Left button -->
-                <div class="rounded-[0.2rem] w-[49%] h-[15.6%] bg-base-200 absolute bottom-0 right-0"></div> <!-- Right button -->
-            </div>
-            {% endfor %}
+        <div class="flex items-center gap-2 mb-2">
+            <label class="btn btn-sm btn-primary">
+                <span class="mdi mdi-upload"></span> Upload image
+                <input type="file" accept="image/*" class="hidden" onchange="uploadBackground(this);">
+            </label>
+            <span id="background_upload_progress" class="loading loading-spinner loading-sm hidden"></span>
+            <span id="background_upload_error" class="text-sm text-error"></span>
         </div>
-
-        <!-- 115 x 69mm without frame US horizontal -->
-        <div class="grid grid-cols-1 content-start gap-2 mb-2 us-horizontal-backgrounds">
-            {% for i in "1234" %}
-            <div class="relative mx-auto border-base-300 bg-base-300 border-[0.5rem] rounded-[0.5rem] h-[300px] w-[500px] mt-4">
-                <div class="rounded-[0.2rem] w-[15.6%] h-[49%] bg-base-200 absolute top-0 right-0"></div> <!-- Upper button -->
-                <div class="rounded-[0.2rem] w-[15.6%] h-[49%] bg-base-200 absolute bottom-0 right-0"></div> <!-- Bottom button -->
-                <div class="rounded-[0.2rem] w-[81.5%] h-full bg-black flex justify-center items-center absolute top-0 left-0">
-                    <!-- We use EU tft file for a horizontal US panel with buttons on left as it's the same screen and the correct layout -->
-                    <img src="{{ ingress_path }}{{ static_prefix }}HMI_files/eu/output_tft{{ i }}/example.png" alt="Display example" class="p-[22.2px] object-fill">
-                </div> <!-- screen -->
-                <button onclick="selectBackground('{{ i }}', '{{ ingress_path }}{{ static_prefix }}HMI_files/eu/output_tft{{ i }}/example.png')" class="absolute top-0 left-0 rounded-[0.2rem] w-[81.5%] h-full opacity-0 flex justify-center items-center hover:backdrop-blur-sm transition-all duration-[20ms] hover:opacity-100 cursor-pointer" title="Select background">
-                    <span class="mdi mdi-check-circle"></span>
-                </button> <!-- Select background overlay -->
-            </div>
-            {% endfor %}
-        </div>
-
-        <!-- 115 x 69mm without frame US horizontal (mirrored) -->
-        <div class="grid grid-cols-1 content-start gap-2 mb-2 us-horizontal-mirrored-backgrounds">
-            {% for i in "1234" %}
-            <div class="relative mx-auto border-base-300 bg-base-300 border-[0.5rem] rounded-[0.5rem] h-[300px] w-[500px] mt-4">
-                <div class="rounded-[0.2rem] w-[15.6%] h-[49%] bg-base-200 absolute top-0 left-0"></div> <!-- Upper button -->
-                <div class="rounded-[0.2rem] w-[15.6%] h-[49%] bg-base-200 absolute bottom-0 left-0"></div> <!-- Bottom button -->
-                <div class="rounded-[0.2rem] w-[81.5%] h-full bg-black flex justify-center items-center absolute top-0 right-0">
-                    <!-- We use EU tft file for a horizontal US panel with buttons on left as it's the same screen and the correct layout -->
-                    <img src="{{ ingress_path }}{{ static_prefix }}HMI_files/eu/output_tft{{ i }}/example.png" alt="Display example" class="p-[22.2px] object-fill">
-                </div> <!-- screen -->
-                <button onclick="selectBackground('{{ i }}', '{{ ingress_path }}{{ static_prefix }}HMI_files/eu/output_tft{{ i }}/example.png')" class="absolute top-0 right-0 rounded-[0.2rem] w-[81.5%] h-full opacity-0 flex justify-center items-center hover:backdrop-blur-sm transition-all duration-[20ms] hover:opacity-100 cursor-pointer" title="Select background">
-                    <span class="mdi mdi-check-circle"></span>
-                </button> <!-- Select background overlay -->
-            </div>
-            {% endfor %}
-        </div>
+        <div id="background_tiles" class="grid grid-cols-2 md:grid-cols-3 gap-2"></div>
     </div>
-
     <form method="dialog" class="modal-backdrop">
         <button>close</button>
     </form>
@@ -149,7 +177,7 @@
   <div class="w-full mr-4">
     <form method="POST" class="mt-2" action="{{ ingress_path }}{% url 'save_panel_settings' panel_id=panel_info.data.id %}">
       {% csrf_token %}
-      <input type="hidden" name="selected_tft" id="selected_tft" value="{{ settings.selected_tft }}">
+      <input type="hidden" name="background" id="background" value="{{ settings.background }}">
 
       <div class="p-4 bg-base-100 rounded-md shadow-lg w-full">
         <!-- General settings -->
@@ -194,57 +222,51 @@
         <div class="flex items-center justify-center">
             <!-- 81 x 81mm without frame -->
             <div id="eu-panel-example" class="relative mx-auto border-base-300 bg-base-300 border-[0.5rem] rounded-[0.5rem] h-[300px] w-[300px] mt-4 {% if settings.is_us_panel != 'False' %}hidden{% endif %}">
-                <div class="rounded-[0.2rem] w-full h-[77%] bg-black flex justify-center items-center">
-                    <img id="eu-panel-example-image" src="{{ ingress_path }}{{ static_prefix }}HMI_files/eu/output_{{ settings.selected_tft }}/example.png" alt="Display example" class="p-[22.2px] object-fill">
+                <div class="rounded-[0.2rem] w-full h-[77%] bg-black flex justify-center items-center relative overflow-hidden cursor-pointer" onclick="openBackgroundLibrary();">
+                    <img class="background-preview w-full h-full object-cover" data-orientation="landscape" src="{{ ingress_path }}{% url 'background_preview' %}?background={{ settings.background|urlencode }}&orientation=landscape" alt="Background">
+                    <div class="absolute inset-0 opacity-0 hover:opacity-100 hover:backdrop-blur-sm transition-all duration-[20ms] flex justify-center items-center" title="Choose background">
+                        <span class="mdi mdi-image-size-select-actual text-2xl"></span>
+                    </div> <!-- Choose background overlay -->
                 </div> <!-- screen -->
-                <div class="absolute top-0 left-0 rounded-[0.2rem] w-full h-[77%] opacity-0 flex justify-center items-center hover:backdrop-blur-sm transition-all duration-[20ms] hover:opacity-100 cursor-pointer" title="Choose background"
-                    onclick="openBackgroundSelector();">
-                    <span class="mdi mdi-image-size-select-actual"></span>
-                </div> <!-- Select background overlay -->
                 <div class="rounded-[0.2rem] w-[49%] h-[21.5%] bg-base-200 absolute bottom-0"></div> <!-- Left button -->
                 <div class="rounded-[0.2rem] w-[49%] h-[21.5%] bg-base-200 absolute bottom-0 right-0"></div> <!-- Right button -->
             </div>
 
             <!-- 69 x 115mm without frame -->
             <div id="us-panel-vertical-example" class="relative mx-auto border-base-300 bg-base-300 border-[0.5rem] rounded-[0.5rem] h-[500px] w-[300px] mt-4 {% if settings.is_us_panel != 'True' or settings.us_panel_orientation != 'vertical' %}hidden{% endif %}">
-                <div class="rounded-[0.2rem] w-full h-[81.5%] bg-black flex justify-center items-center">
-                    <img id="us-panel-vertical-example-image" src="{{ ingress_path }}{{ static_prefix }}HMI_files/us/output_{{ settings.selected_tft }}/example.png" alt="Display example" class="p-[22.2px] object-fill">
+                <div class="rounded-[0.2rem] w-full h-[81.5%] bg-black flex justify-center items-center relative overflow-hidden cursor-pointer" onclick="openBackgroundLibrary();">
+                    <img class="background-preview w-full h-full object-cover" data-orientation="portrait" src="{{ ingress_path }}{% url 'background_preview' %}?background={{ settings.background|urlencode }}&orientation=portrait" alt="Background">
+                    <div class="absolute inset-0 opacity-0 hover:opacity-100 hover:backdrop-blur-sm transition-all duration-[20ms] flex justify-center items-center" title="Choose background">
+                        <span class="mdi mdi-image-size-select-actual text-2xl"></span>
+                    </div> <!-- Choose background overlay -->
                 </div> <!-- screen -->
-                <div class="absolute top-0 left-0 rounded-[0.2rem] w-full h-[81.5%] opacity-0 flex justify-center items-center hover:backdrop-blur-sm transition-all duration-[20ms] hover:opacity-100 cursor-pointer" title="Choose background"
-                    onclick="openBackgroundSelector();">
-                    <span class="mdi mdi-image-size-select-actual"></span>
-                </div> <!-- Select background overlay -->
                 <div class="rounded-[0.2rem] w-[49%] h-[15.6%] bg-base-200 absolute bottom-0"></div> <!-- Left button -->
                 <div class="rounded-[0.2rem] w-[49%] h-[15.6%] bg-base-200 absolute bottom-0 right-0"></div> <!-- Right button -->
             </div>
 
             <!-- 115 x 69mm without frame -->
-            <div id="us-panel-horizontal-example" class="relative mx-auto border-base-300 bg-base-300 border-[0.5rem] rounded-[0.5rem] h-[300px] w-[500px] mt-4 {% if settings.is_us_panel != 'True' or settings.us_panel_orientation != 'horizontal_mirrored' %}hidden{% endif %}">
-                <div class="rounded-[0.2rem] w-[81.5%] h-full bg-black flex justify-center items-center absolute top-0 left-0">
-                    <!-- we use eu tft file for a horizontal us panel with buttons on left as it's the same screen and the correct layout -->
-                    <img id="us-panel-horizontal-example-image" src="{{ ingress_path }}{{ static_prefix }}HMI_files/eu/output_{{ settings.selected_tft }}/example.png" alt="display example" class="p-[22.2px] object-fill">
+            <div id="us-panel-horizontal-example" class="relative mx-auto border-base-300 bg-base-300 border-[0.5rem] rounded-[0.5rem] h-[300px] w-[500px] mt-4 {% if settings.is_us_panel != 'True' or settings.us_panel_orientation != 'horizontal' %}hidden{% endif %}">
+                <div class="rounded-[0.2rem] w-[81.5%] h-full bg-black flex justify-center items-center absolute top-0 left-0 overflow-hidden cursor-pointer" onclick="openBackgroundLibrary();">
+                    <img class="background-preview w-full h-full object-cover" data-orientation="landscape" src="{{ ingress_path }}{% url 'background_preview' %}?background={{ settings.background|urlencode }}&orientation=landscape" alt="Background">
+                    <div class="absolute inset-0 opacity-0 hover:opacity-100 hover:backdrop-blur-sm transition-all duration-[20ms] flex justify-center items-center" title="Choose background">
+                        <span class="mdi mdi-image-size-select-actual text-2xl"></span>
+                    </div> <!-- Choose background overlay -->
                 </div> <!-- screen -->
-                <div class="absolute top-0 left-0 rounded-[0.2rem] w-[81.5%] h-full opacity-0 flex justify-center items-center hover:backdrop-blur-sm transition-all duration-[20ms] hover:opacity-100 cursor-pointer" title="choose background"
-                    onclick="openBackgroundSelector();">
-                    <span class="mdi mdi-image-size-select-actual"></span>
-                </div> <!-- select background overlay -->
 
                 <div class="rounded-[0.2rem] w-[15.6%] h-[49%] bg-base-200 absolute top-0 right-0"></div> <!-- upper button -->
                 <div class="rounded-[0.2rem] w-[15.6%] h-[49%] bg-base-200 absolute bottom-0 right-0"></div> <!-- bottom button -->
             </div>
 
             <!-- 115 x 69mm without frame (mirrored) -->
-            <div id="us-panel-horizontal-mirrored-example" class="relative mx-auto border-base-300 bg-base-300 border-[0.5rem] rounded-[0.5rem] h-[300px] w-[500px] mt-4 {% if settings.is_us_panel != 'True' or settings.us_panel_orientation != 'horizontal' %}hidden{% endif %}">
+            <div id="us-panel-horizontal-mirrored-example" class="relative mx-auto border-base-300 bg-base-300 border-[0.5rem] rounded-[0.5rem] h-[300px] w-[500px] mt-4 {% if settings.is_us_panel != 'True' or settings.us_panel_orientation != 'horizontal_mirrored' %}hidden{% endif %}">
                 <div class="rounded-[0.2rem] w-[15.6%] h-[49%] bg-base-200 absolute top-0 left-0"></div> <!-- Upper button -->
                 <div class="rounded-[0.2rem] w-[15.6%] h-[49%] bg-base-200 absolute bottom-0 left-0"></div> <!-- Bottom button -->
-                <div class="rounded-[0.2rem] w-[81.5%] h-full bg-black flex justify-center items-center absolute top-0 right-0">
-                    <!-- We use EU tft file for a horizontal US panel with buttons on left as it's the same screen and the correct layout -->
-                    <img id="us-panel-horizontal-mirrored-example-image" src="{{ ingress_path }}{{ static_prefix }}HMI_files/eu/output_{{ settings.selected_tft }}/example.png" alt="Display example" class="p-[22.2px] object-fill">
+                <div class="rounded-[0.2rem] w-[81.5%] h-full bg-black flex justify-center items-center absolute top-0 right-0 overflow-hidden cursor-pointer" onclick="openBackgroundLibrary();">
+                    <img class="background-preview w-full h-full object-cover" data-orientation="landscape" src="{{ ingress_path }}{% url 'background_preview' %}?background={{ settings.background|urlencode }}&orientation=landscape" alt="Background">
+                    <div class="absolute inset-0 opacity-0 hover:opacity-100 hover:backdrop-blur-sm transition-all duration-[20ms] flex justify-center items-center" title="Choose background">
+                        <span class="mdi mdi-image-size-select-actual text-2xl"></span>
+                    </div> <!-- Choose background overlay -->
                 </div> <!-- screen -->
-                <div class="absolute top-0 right-0 rounded-[0.2rem] w-[81.5%] h-full opacity-0 flex justify-center items-center hover:backdrop-blur-sm transition-all duration-[20ms] hover:opacity-100 cursor-pointer" title="Choose background"
-                    onclick="openBackgroundSelector();">
-                    <span class="mdi mdi-image-size-select-actual"></span>
-                </div> <!-- Select background overlay -->
             </div>
         </div>
 

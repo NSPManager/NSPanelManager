@@ -5,6 +5,7 @@
 #include <boost/signals2.hpp>
 #include <boost/uuid/random_generator.hpp>
 #include <boost/uuid/uuid.hpp>
+#include <atomic>
 #include <ixwebsocket/IXConnectionState.h>
 #include <ixwebsocket/IXWebSocket.h>
 #include <ixwebsocket/IXWebSocketServer.h>
@@ -58,8 +59,17 @@ public:
   int get_subscriber_count();
 
 private:
+  // Sends a value to all subscribers. Call with _update_mutex held.
+  void _send_to_subscribers(const std::string &value);
+  std::string _new_message_id();
+
+  // Topics are updated from many threads (MQTT, reloads, websocket clients) while websocket threads
+  // subscribe and read the retained value. Lock order: _update_mutex, then _subscribers_mutex.
+  // _value_mutex is only held briefly and never while taking another lock.
+  std::mutex _update_mutex; // One update at the time, so subscribers get values in the order they are stored.
+  std::mutex _value_mutex;  // Guards _current_value, _current_json_data and _uuid_generator.
   boost::uuids::random_generator _uuid_generator = boost::uuids::random_generator(); // Used to generate unique UUIDs for STOMP clients
-  bool _retained = false;
+  std::atomic<bool> _retained = false;
   const std::string _topic_name;
   std::string _current_value;
   nlohmann::json _current_json_data;
@@ -167,6 +177,7 @@ private:
   static inline std::list<std::function<bool(std::string &message, std::string *response_buf)>> _callbacks;
 
   static inline boost::uuids::random_generator _uuid_generator = boost::uuids::random_generator(); // Used to generate unique UUIDs for STOMP clients
+  static inline std::mutex _uuid_generator_mutex; // random_generator is not thread safe, and each websocket connection has its own thread.
   static inline std::vector<std::shared_ptr<StompTopic>> _stomp_topics;
 
   static inline std::list<ix::WebSocket *> _connected_websockets_stomps;

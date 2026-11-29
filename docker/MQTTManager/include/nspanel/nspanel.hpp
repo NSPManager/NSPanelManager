@@ -187,6 +187,16 @@ private:
   uint32_t _id;
   database_manager::NSPanel _settings; // Settings loaded from database
   std::mutex _settings_mutex;          // Mutex to only allow access to _settings for one thread at the time
+  // Guards the panel's state (settings, MQTT topics, status, log backlog) between the threads that use it:
+  // reloads, the MQTT message thread, commands and websocket clients. Without it a reload rewrote the
+  // topic strings while an MQTT callback compared against them, and two threads built and stored the same
+  // status update at once. Subscribing during a reload delivers retained messages straight away, which
+  // makes that overlap likely. Recursive, because callbacks call send_config() and
+  // send_websocket_status_update(), which take it too.
+  // Only taken in those entry points. Calling one of them while holding an EntityManager lock could
+  // deadlock (the reload takes EntityManager locks while holding this one). Constructing a panel under
+  // _nspanels_mutex is fine: no other thread can hold the new panel's lock yet.
+  std::recursive_mutex _state_mutex;
   std::string _mac;                    // MAC address of the NSPanel.
   MQTT_MANAGER_NSPANEL_MODEL _model;   // The model of the NSPanel.
   std::string _name;                   // Friendly name of the NSPanel.

@@ -324,6 +324,7 @@ class MediaPlayerTests(EntityRESTCommonTests, EntityRESTTestCase):
         self.assertEqual(
             media_player.entity_data,
             {
+                "icon": "",  # No custom icon chosen
                 "controller": "home_assistant",
                 "home_assistant_name": "media_player.kitchen_zone",
                 "source_volume_strategy": "none",
@@ -486,6 +487,7 @@ class CoverTests(EntityRESTCommonTests, EntityRESTTestCase):
         self.assertEqual(
             cover.entity_data,
             {
+                "icon": "",  # No custom icon chosen
                 "controller": "home_assistant",
                 "home_assistant_name": "cover.living_room_blind",
                 "openhab_item": "",
@@ -510,6 +512,7 @@ class CoverTests(EntityRESTCommonTests, EntityRESTTestCase):
         self.assertEqual(
             cover.entity_data,
             {
+                "icon": "",  # No custom icon chosen
                 "controller": "openhab",
                 "home_assistant_name": "",
                 "openhab_item": "LivingRoom_Shutter",

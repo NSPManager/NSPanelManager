@@ -239,19 +239,11 @@ void MqttManagerConfig::update_firmware_checksum() {
 void MqttManagerConfig::update_tft_checksums() {
   SPDLOG_INFO("Updating/calculating MD5 checksums for all .tft GUI files.");
 
+  // One GUI per screen and orientation, the files the web interface serves (GUI_FILES in views.py).
   std::vector<std::string> files = {
-      "/usr/src/app/nspanelmanager/HMI_files/tft_automation/eu/output_tft1/gui.tft",
-      "/usr/src/app/nspanelmanager/HMI_files/tft_automation/eu/output_tft2/gui.tft",
-      "/usr/src/app/nspanelmanager/HMI_files/tft_automation/eu/output_tft3/gui.tft",
-      "/usr/src/app/nspanelmanager/HMI_files/tft_automation/eu/output_tft4/gui.tft",
-      "/usr/src/app/nspanelmanager/HMI_files/tft_automation/us/output_tft1/gui.tft",
-      "/usr/src/app/nspanelmanager/HMI_files/tft_automation/us/output_tft2/gui.tft",
-      "/usr/src/app/nspanelmanager/HMI_files/tft_automation/us/output_tft3/gui.tft",
-      "/usr/src/app/nspanelmanager/HMI_files/tft_automation/us/output_tft4/gui.tft",
-      "/usr/src/app/nspanelmanager/HMI_files/tft_automation/us_horizontal_mirrored/output_tft1/gui.tft",
-      "/usr/src/app/nspanelmanager/HMI_files/tft_automation/us_horizontal_mirrored/output_tft2/gui.tft",
-      "/usr/src/app/nspanelmanager/HMI_files/tft_automation/us_horizontal_mirrored/output_tft3/gui.tft",
-      "/usr/src/app/nspanelmanager/HMI_files/tft_automation/us_horizontal_mirrored/output_tft4/gui.tft",
+      MqttManagerConfig::_tft_file_path(TftFile::EU),
+      MqttManagerConfig::_tft_file_path(TftFile::US_VERTICAL),
+      MqttManagerConfig::_tft_file_path(TftFile::US_HORIZONTAL_MIRRORED),
   };
 
   std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_checksums_mutex);
@@ -367,100 +359,26 @@ std::expected<std::string, bool> MqttManagerConfig::get_littlefs_custom_checksum
   return MqttManagerConfig::_checksums["/usr/src/app/nspanelmanager/firmware/custom/data_file.bin"].checksum;
 }
 
-std::expected<std::string, bool> MqttManagerConfig::get_eu_tft1_checksum() {
-  std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_checksums_mutex);
-  if (MqttManagerConfig::_checksums.find("/usr/src/app/nspanelmanager/HMI_files/tft_automation/eu/output_tft1/gui.tft") == MqttManagerConfig::_checksums.end()) {
-    return std::unexpected(false);
+std::string MqttManagerConfig::_tft_file_path(TftFile file) {
+  switch (file) {
+  case TftFile::US_VERTICAL:
+    return "/usr/src/app/nspanelmanager/HMI_files/lvgl/gui_us_vertical.tft";
+  case TftFile::US_HORIZONTAL_MIRRORED:
+    return "/usr/src/app/nspanelmanager/HMI_files/lvgl/gui_us_horizontal_mirrored.tft";
+  case TftFile::EU:
+  default:
+    return "/usr/src/app/nspanelmanager/HMI_files/lvgl/gui_eu.tft";
   }
-  return MqttManagerConfig::_checksums["/usr/src/app/nspanelmanager/HMI_files/tft_automation/eu/output_tft1/gui.tft"].checksum;
 }
 
-std::expected<std::string, bool> MqttManagerConfig::get_eu_tft2_checksum() {
+std::expected<std::string, bool> MqttManagerConfig::get_tft_checksum(TftFile file) {
+  std::string path = MqttManagerConfig::_tft_file_path(file);
   std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_checksums_mutex);
-  if (MqttManagerConfig::_checksums.find("/usr/src/app/nspanelmanager/HMI_files/tft_automation/eu/output_tft2/gui.tft") == MqttManagerConfig::_checksums.end()) {
+  auto checksum = MqttManagerConfig::_checksums.find(path);
+  if (checksum == MqttManagerConfig::_checksums.end()) {
     return std::unexpected(false);
   }
-  return MqttManagerConfig::_checksums["/usr/src/app/nspanelmanager/HMI_files/tft_automation/eu/output_tft2/gui.tft"].checksum;
-}
-
-std::expected<std::string, bool> MqttManagerConfig::get_eu_tft3_checksum() {
-  std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_checksums_mutex);
-  if (MqttManagerConfig::_checksums.find("/usr/src/app/nspanelmanager/HMI_files/tft_automation/eu/output_tft3/gui.tft") == MqttManagerConfig::_checksums.end()) {
-    return std::unexpected(false);
-  }
-  return MqttManagerConfig::_checksums["/usr/src/app/nspanelmanager/HMI_files/tft_automation/eu/output_tft3/gui.tft"].checksum;
-}
-
-std::expected<std::string, bool> MqttManagerConfig::get_eu_tft4_checksum() {
-  std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_checksums_mutex);
-  if (MqttManagerConfig::_checksums.find("/usr/src/app/nspanelmanager/HMI_files/tft_automation/eu/output_tft4/gui.tft") == MqttManagerConfig::_checksums.end()) {
-    return std::unexpected(false);
-  }
-  return MqttManagerConfig::_checksums["/usr/src/app/nspanelmanager/HMI_files/tft_automation/eu/output_tft4/gui.tft"].checksum;
-}
-
-std::expected<std::string, bool> MqttManagerConfig::get_us_tft1_checksum() {
-  std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_checksums_mutex);
-  if (MqttManagerConfig::_checksums.find("/usr/src/app/nspanelmanager/HMI_files/tft_automation/us/output_tft1/gui.tft") == MqttManagerConfig::_checksums.end()) {
-    return std::unexpected(false);
-  }
-  return MqttManagerConfig::_checksums["/usr/src/app/nspanelmanager/HMI_files/tft_automation/us/output_tft1/gui.tft"].checksum;
-}
-
-std::expected<std::string, bool> MqttManagerConfig::get_us_tft2_checksum() {
-  std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_checksums_mutex);
-  if (MqttManagerConfig::_checksums.find("/usr/src/app/nspanelmanager/HMI_files/tft_automation/us/output_tft2/gui.tft") == MqttManagerConfig::_checksums.end()) {
-    return std::unexpected(false);
-  }
-  return MqttManagerConfig::_checksums["/usr/src/app/nspanelmanager/HMI_files/tft_automation/us/output_tft2/gui.tft"].checksum;
-}
-
-std::expected<std::string, bool> MqttManagerConfig::get_us_tft3_checksum() {
-  std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_checksums_mutex);
-  if (MqttManagerConfig::_checksums.find("/usr/src/app/nspanelmanager/HMI_files/tft_automation/us/output_tft3/gui.tft") == MqttManagerConfig::_checksums.end()) {
-    return std::unexpected(false);
-  }
-  return MqttManagerConfig::_checksums["/usr/src/app/nspanelmanager/HMI_files/tft_automation/us/output_tft3/gui.tft"].checksum;
-}
-
-std::expected<std::string, bool> MqttManagerConfig::get_us_tft4_checksum() {
-  std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_checksums_mutex);
-  if (MqttManagerConfig::_checksums.find("/usr/src/app/nspanelmanager/HMI_files/tft_automation/us/output_tft4/gui.tft") == MqttManagerConfig::_checksums.end()) {
-    return std::unexpected(false);
-  }
-  return MqttManagerConfig::_checksums["/usr/src/app/nspanelmanager/HMI_files/tft_automation/us/output_tft4/gui.tft"].checksum;
-}
-
-std::expected<std::string, bool> MqttManagerConfig::get_us_horizontal_mirrored_tft1_checksum() {
-  std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_checksums_mutex);
-  if (MqttManagerConfig::_checksums.find("/usr/src/app/nspanelmanager/HMI_files/tft_automation/us_horizontal_mirrored/output_tft1/gui.tft") == MqttManagerConfig::_checksums.end()) {
-    return std::unexpected(false);
-  }
-  return MqttManagerConfig::_checksums["/usr/src/app/nspanelmanager/HMI_files/tft_automation/us_horizontal_mirrored/output_tft1/gui.tft"].checksum;
-}
-
-std::expected<std::string, bool> MqttManagerConfig::get_us_horizontal_mirrored_tft2_checksum() {
-  std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_checksums_mutex);
-  if (MqttManagerConfig::_checksums.find("/usr/src/app/nspanelmanager/HMI_files/tft_automation/us_horizontal_mirrored/output_tft2/gui.tft") == MqttManagerConfig::_checksums.end()) {
-    return std::unexpected(false);
-  }
-  return MqttManagerConfig::_checksums["/usr/src/app/nspanelmanager/HMI_files/tft_automation/us_horizontal_mirrored/output_tft2/gui.tft"].checksum;
-}
-
-std::expected<std::string, bool> MqttManagerConfig::get_us_horizontal_mirrored_tft3_checksum() {
-  std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_checksums_mutex);
-  if (MqttManagerConfig::_checksums.find("/usr/src/app/nspanelmanager/HMI_files/tft_automation/us_horizontal_mirrored/output_tft3/gui.tft") == MqttManagerConfig::_checksums.end()) {
-    return std::unexpected(false);
-  }
-  return MqttManagerConfig::_checksums["/usr/src/app/nspanelmanager/HMI_files/tft_automation/us_horizontal_mirrored/output_tft3/gui.tft"].checksum;
-}
-
-std::expected<std::string, bool> MqttManagerConfig::get_us_horizontal_mirrored_tft4_checksum() {
-  std::lock_guard<std::mutex> lock_guard(MqttManagerConfig::_checksums_mutex);
-  if (MqttManagerConfig::_checksums.find("/usr/src/app/nspanelmanager/HMI_files/tft_automation/us_horizontal_mirrored/output_tft4/gui.tft") == MqttManagerConfig::_checksums.end()) {
-    return std::unexpected(false);
-  }
-  return MqttManagerConfig::_checksums["/usr/src/app/nspanelmanager/HMI_files/tft_automation/us_horizontal_mirrored/output_tft4/gui.tft"].checksum;
+  return checksum->second.checksum;
 }
 
 std::string MqttManagerConfig::read_posix_tz_rule(const std::string &tzif_path) {

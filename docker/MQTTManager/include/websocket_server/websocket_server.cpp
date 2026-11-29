@@ -43,16 +43,20 @@ void StompTopic::subscribe(ix::WebSocket &webSocket, std::string subscription_id
     SPDLOG_DEBUG("Subscribed to retained topic. Will send message.");
     StompFrame frame;
     frame.type = StompFrame::MessageType::MESSAGE;
-    frame.headers["message-id"] = boost::uuids::to_string(this->_uuid_generator());
+    frame.headers["message-id"] = this->_new_message_id();
     frame.headers["destination"] = this->_topic_name;
     frame.headers["subscription"] = subscription_id;
 
-    if (this->_current_json_data.empty()) {
-      frame.headers["content-type"] = "text/plain";
-      frame.body = this->_current_value;
-    } else {
-      frame.headers["content-type"] = "application/json";
-      frame.body = this->_current_json_data.dump();
+    {
+      // Copy the value: another thread may update it while the frame is sent.
+      std::lock_guard<std::mutex> value_lock(this->_value_mutex);
+      if (this->_current_json_data.empty()) {
+        frame.headers["content-type"] = "text/plain";
+        frame.body = this->_current_value;
+      } else {
+        frame.headers["content-type"] = "application/json";
+        frame.body = this->_current_json_data.dump();
+      }
     }
     WebsocketServer::send_stomp_frame(frame, webSocket);
   }
@@ -66,34 +70,47 @@ void StompTopic::unsubscribe(ix::WebSocket &webSocket, std::string subscription_
                      _subscribers.end());
 }
 
-void StompTopic::update_value(std::string value) {
-  if (this->_retained) {
-    this->_current_value = value;
+std::string StompTopic::_new_message_id() {
+  // boost::uuids::random_generator is not thread safe.
+  std::lock_guard<std::mutex> value_lock(this->_value_mutex);
+  return boost::uuids::to_string(this->_uuid_generator());
+}
+
+void StompTopic::_send_to_subscribers(const std::string &value) {
+  if (this->get_subscriber_count() == 0) {
+    return;
   }
+  StompFrame frame;
+  frame.type = StompFrame::MessageType::MESSAGE;
+  frame.headers["message-id"] = this->_new_message_id();
+  frame.headers["content-type"] = "text/plain";
+  frame.headers["destination"] = this->_topic_name;
+  frame.body = value;
 
-  if (this->get_subscriber_count() > 0) {
-    StompFrame frame;
-    frame.type = StompFrame::MessageType::MESSAGE;
-    frame.headers["message-id"] = boost::uuids::to_string(this->_uuid_generator());
-    frame.headers["content-type"] = "text/plain";
-    frame.headers["destination"] = this->_topic_name;
-    frame.body = value;
-
-    std::shared_lock<std::shared_mutex> _lock_guard(this->_subscribers_mutex);
-    for (auto &subscriber : _subscribers) {
-      frame.headers["subscription"] = subscriber.second;
-      WebsocketServer::send_stomp_frame(frame, *subscriber.first);
-    }
+  std::shared_lock<std::shared_mutex> _lock_guard(this->_subscribers_mutex);
+  for (auto &subscriber : _subscribers) {
+    frame.headers["subscription"] = subscriber.second;
+    WebsocketServer::send_stomp_frame(frame, *subscriber.first);
   }
 }
 
-void StompTopic::update_value(nlohmann::json &data) {
+void StompTopic::update_value(std::string value) {
+  std::lock_guard<std::mutex> update_lock(this->_update_mutex);
   if (this->_retained) {
+    std::lock_guard<std::mutex> value_lock(this->_value_mutex);
+    this->_current_value = value;
+  }
+  this->_send_to_subscribers(value);
+}
+
+void StompTopic::update_value(nlohmann::json &data) {
+  std::lock_guard<std::mutex> update_lock(this->_update_mutex);
+  if (this->_retained) {
+    std::lock_guard<std::mutex> value_lock(this->_value_mutex);
     this->_current_json_data = data;
   }
-
   if (this->get_subscriber_count() > 0) {
-    StompTopic::update_value(data.dump());
+    this->_send_to_subscribers(data.dump());
   }
 }
 
@@ -254,7 +271,11 @@ void WebsocketServer::_websocket_message_callback(std::shared_ptr<ix::Connection
 
               if (std::find(accepted_versions.begin(), accepted_versions.end(), "1.2") != accepted_versions.end() || accept_version_header.empty()) {
                 // Generate UUID for this connection.
-                boost::uuids::uuid uuid = WebsocketServer::_uuid_generator();
+                boost::uuids::uuid uuid;
+                {
+                  std::lock_guard<std::mutex> uuid_lock(WebsocketServer::_uuid_generator_mutex);
+                  uuid = WebsocketServer::_uuid_generator();
+                }
 
                 StompFrame connected_frame;
                 connected_frame.type = StompFrame::CONNECTED;

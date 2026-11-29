@@ -123,6 +123,7 @@ std::shared_ptr<NSPanel> NSPanel::create_from_discovery_request(nlohmann::json r
 }
 
 void NSPanel::reload_config() {
+  std::lock_guard<std::recursive_mutex> state_lock(this->_state_mutex); // See _state_mutex in nspanel.hpp.
   try {
     auto panel_settings = database_manager::database.get<database_manager::NSPanel>(this->_id);
     std::lock_guard<std::mutex> lock_guard(this->_settings_mutex);
@@ -603,6 +604,7 @@ MQTT_MANAGER_NSPANEL_MODEL NSPanel::get_model() {
 }
 
 void NSPanel::mqtt_callback(std::string topic, std::string payload) {
+  std::lock_guard<std::recursive_mutex> state_lock(this->_state_mutex); // See _state_mutex in nspanel.hpp.
   if (payload.empty()) [[unlikely]] {
     return;
   }
@@ -851,6 +853,7 @@ void NSPanel::mqtt_callback(std::string topic, std::string payload) {
 }
 
 void NSPanel::mqtt_log_callback(std::string topic, std::string payload) {
+  std::lock_guard<std::recursive_mutex> state_lock(this->_state_mutex); // See _state_mutex in nspanel.hpp.
   if (payload.length() <= 0) [[unlikely]] {
     return; // Message is empty.
   }
@@ -946,6 +949,7 @@ void NSPanel::mqtt_log_callback(std::string topic, std::string payload) {
 }
 
 void NSPanel::send_websocket_status_update() {
+  std::lock_guard<std::recursive_mutex> state_lock(this->_state_mutex); // See _state_mutex in nspanel.hpp.
   // Send out status report on status topic through STOMP
   SPDLOG_TRACE("Sending websocket status update for {}::{}", this->_id, this->_name);
   nlohmann::json status_data = {
@@ -1088,122 +1092,21 @@ bool NSPanel::has_littlefs_update() {
 }
 
 bool NSPanel::has_tft_update() {
-  // Check if using EU file (we use EU file for US panel in landscape left orientation as it's the same screen and orientation as the EU panel).
-  if (!this->_is_us_panel || (this->_is_us_panel && this->_us_panel_orientation == US_PANEL_ORIENTATION::LANDSCAPE_LEFT)) {
-    if (this->_get_nspanel_setting_with_default("selected_tft", "tft1").compare("tft1") == 0) {
-      auto file_checksum = MqttManagerConfig::get_eu_tft1_checksum();
-      if (file_checksum) {
-        return this->_current_tft_md5_checksum.compare(*file_checksum) != 0;
-      } else {
-        SPDLOG_ERROR("Checksum for selected TFT file does not exist!");
-        return false;
-      }
-    } else if (this->_get_nspanel_setting_with_default("selected_tft", "tft1").compare("tft2") == 0) {
-      auto file_checksum = MqttManagerConfig::get_eu_tft2_checksum();
-      if (file_checksum) {
-        return this->_current_tft_md5_checksum.compare(*file_checksum) != 0;
-      } else {
-        SPDLOG_ERROR("Checksum for selected TFT file does not exist!");
-        return false;
-      }
-    } else if (this->_get_nspanel_setting_with_default("selected_tft", "tft1").compare("tft3") == 0) {
-      auto file_checksum = MqttManagerConfig::get_eu_tft3_checksum();
-      if (file_checksum) {
-        return this->_current_tft_md5_checksum.compare(*file_checksum) != 0;
-      } else {
-        SPDLOG_ERROR("Checksum for selected TFT file does not exist!");
-        return false;
-      }
-    } else if (this->_get_nspanel_setting_with_default("selected_tft", "tft1").compare("tft4") == 0) {
-      auto file_checksum = MqttManagerConfig::get_eu_tft4_checksum();
-      if (file_checksum) {
-        return this->_current_tft_md5_checksum.compare(*file_checksum) != 0;
-      } else {
-        SPDLOG_ERROR("Checksum for selected TFT file does not exist!");
-        return false;
-      }
-    } else {
-      SPDLOG_ERROR("Could not determin selected TFT file when comparing checksums! Selected TFT for nspanel {}::{} is {}", this->_id, this->_name, this->_get_nspanel_setting_with_default("selected_tft", "tft1"));
-      return false;
-    }
-  } else if (this->_is_us_panel && this->_us_panel_orientation == US_PANEL_ORIENTATION::PORTRAIT) {
-    if (this->_get_nspanel_setting_with_default("selected_tft", "tft1").compare("tft1") == 0) {
-      auto file_checksum = MqttManagerConfig::get_us_tft1_checksum();
-      if (file_checksum) {
-        return this->_current_tft_md5_checksum.compare(*file_checksum) != 0;
-      } else {
-        SPDLOG_ERROR("Checksum for selected TFT file does not exist!");
-        return false;
-      }
-    } else if (this->_get_nspanel_setting_with_default("selected_tft", "tft1").compare("2222") == 0) {
-      auto file_checksum = MqttManagerConfig::get_us_tft2_checksum();
-      if (file_checksum) {
-        return this->_current_tft_md5_checksum.compare(*file_checksum) != 0;
-      } else {
-        SPDLOG_ERROR("Checksum for selected TFT file does not exist!");
-        return false;
-      }
-    }
-    if (this->_get_nspanel_setting_with_default("selected_tft", "tft1").compare("tft3") == 0) {
-      auto file_checksum = MqttManagerConfig::get_us_tft3_checksum();
-      if (file_checksum) {
-        return this->_current_tft_md5_checksum.compare(*file_checksum) != 0;
-      } else {
-        SPDLOG_ERROR("Checksum for selected TFT file does not exist!");
-        return false;
-      }
-    } else if (this->_get_nspanel_setting_with_default("selected_tft", "tft1").compare("tft4") == 0) {
-      auto file_checksum = MqttManagerConfig::get_us_tft4_checksum();
-      if (file_checksum) {
-        return this->_current_tft_md5_checksum.compare(*file_checksum) != 0;
-      } else {
-        SPDLOG_ERROR("Checksum for selected TFT file does not exist!");
-        return false;
-      }
-    } else {
-      SPDLOG_ERROR("Could not determin selected TFT file when comparing checksums! Selected TFT for nspanel {}::{} is {}", this->_id, this->_name, this->_get_nspanel_setting_with_default("selected_tft", "tft1"));
-    }
+  // One GUI per screen and orientation. A US panel in horizontal orientation (LANDSCAPE_LEFT) has the
+  // EU panel's screen and orientation, so it uses the EU GUI.
+  MqttManagerConfig::TftFile file = MqttManagerConfig::TftFile::EU;
+  if (this->_is_us_panel && this->_us_panel_orientation == US_PANEL_ORIENTATION::PORTRAIT) {
+    file = MqttManagerConfig::TftFile::US_VERTICAL;
   } else if (this->_is_us_panel && this->_us_panel_orientation == US_PANEL_ORIENTATION::LANDSCAPE_RIGHT) {
-    if (this->_get_nspanel_setting_with_default("selected_tft", "tft1").compare("tft1") == 0) {
-      auto file_checksum = MqttManagerConfig::get_us_horizontal_mirrored_tft1_checksum();
-      if (file_checksum) {
-        return this->_current_tft_md5_checksum.compare(*file_checksum) != 0;
-      } else {
-        SPDLOG_ERROR("Checksum for selected TFT file does not exist!");
-        return false;
-      }
-    } else if (this->_get_nspanel_setting_with_default("selected_tft", "tft1").compare("tft2") == 0) {
-      auto file_checksum = MqttManagerConfig::get_us_horizontal_mirrored_tft2_checksum();
-      if (file_checksum) {
-        return this->_current_tft_md5_checksum.compare(*file_checksum) != 0;
-      } else {
-        SPDLOG_ERROR("Checksum for selected TFT file does not exist!");
-        return false;
-      }
-    }
-    if (this->_get_nspanel_setting_with_default("selected_tft", "tft1").compare("tft3") == 0) {
-      auto file_checksum = MqttManagerConfig::get_us_horizontal_mirrored_tft3_checksum();
-      if (file_checksum) {
-        return this->_current_tft_md5_checksum.compare(*file_checksum) != 0;
-      } else {
-        SPDLOG_ERROR("Checksum for selected TFT file does not exist!");
-        return false;
-      }
-    } else if (this->_get_nspanel_setting_with_default("selected_tft", "tft1").compare("tft4") == 0) {
-      auto file_checksum = MqttManagerConfig::get_us_horizontal_mirrored_tft4_checksum();
-      if (file_checksum) {
-        return this->_current_tft_md5_checksum.compare(*file_checksum) != 0;
-      } else {
-        SPDLOG_ERROR("Checksum for selected TFT file does not exist!");
-        return false;
-      }
-    } else {
-      SPDLOG_ERROR("Could not determin selected TFT file when comparing checksums! Selected TFT for nspanel {}::{} is {}", this->_id, this->_name, this->_get_nspanel_setting_with_default("selected_tft", "tft1"));
-    }
-  } else {
-    SPDLOG_ERROR("Unsupported NSPanel orientation for NSPanel {}::{}", this->_id, this->_name);
+    file = MqttManagerConfig::TftFile::US_HORIZONTAL_MIRRORED;
   }
-  return false;
+
+  auto file_checksum = MqttManagerConfig::get_tft_checksum(file);
+  if (!file_checksum) {
+    SPDLOG_ERROR("Checksum for the GUI (TFT) file of NSPanel {}::{} does not exist! Has the GUI file been uploaded?", this->_id, this->_name);
+    return false;
+  }
+  return this->_current_tft_md5_checksum.compare(*file_checksum) != 0;
 }
 
 nlohmann::json NSPanel::get_websocket_json_representation() {
@@ -1679,6 +1582,7 @@ void NSPanel::set_relay_state(uint8_t relay, bool state) {
 }
 
 void NSPanel::command_callback(NSPanelMQTTManagerCommand &command) {
+  std::lock_guard<std::recursive_mutex> state_lock(this->_state_mutex); // See _state_mutex in nspanel.hpp.
   if (command.has_button_pressed()) {
     if (command.nspanel_id() == this->_id) {
       SPDLOG_DEBUG("NSPanel {}::{} got button {} press,", this->_id, this->_name, command.button_pressed().button_id());
@@ -1767,6 +1671,7 @@ void NSPanel::command_callback(NSPanelMQTTManagerCommand &command) {
 }
 
 void NSPanel::handle_stomp_command_callback(StompFrame frame) {
+  std::lock_guard<std::recursive_mutex> state_lock(this->_state_mutex); // See _state_mutex in nspanel.hpp.
   if (frame.body.compare("reboot") == 0) {
     this->reboot();
   } else if (frame.body.compare("firmware_update") == 0) {

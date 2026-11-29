@@ -22,6 +22,7 @@ from web.settings_helper import (
 
 from .apps import send_mqttmanager_reload_command, start_mqtt_manager
 from .models import (
+    BackgroundImage,
     Entity,
     Message,
     NSPanel,
@@ -40,6 +41,28 @@ def get_file_md5sum(filename):
         return hashlib.md5(fs.open(filename).read()).hexdigest()
     else:
         return None
+
+
+# The GUI (TFT file) for the panels' Nextion displays: the LVGL display driver's GUI, one per screen
+# and orientation. MQTTManager checks panels against the same files (mqtt_manager_config.cpp).
+GUI_FILES = {
+    "eu": "HMI_files/lvgl/gui_eu.tft",
+    "us_vertical": "HMI_files/lvgl/gui_us_vertical.tft",
+    "us_horizontal_mirrored": "HMI_files/lvgl/gui_us_horizontal_mirrored.tft",
+}
+
+
+def gui_file_for_panel(panel_id):
+    """The GUI file of GUI_FILES for this panel's type and orientation."""
+    if get_nspanel_setting_with_default(panel_id, "is_us_panel", "False") != "True":
+        return GUI_FILES["eu"]
+    orientation = get_nspanel_setting_with_default(panel_id, "us_panel_orientation", "vertical")
+    if orientation == "horizontal":
+        # A horizontal US panel, buttons on the right, has the EU panel's screen and orientation.
+        return GUI_FILES["eu"]
+    if orientation == "horizontal_mirrored":
+        return GUI_FILES["us_horizontal_mirrored"]
+    return GUI_FILES["us_vertical"]
 
 
 def get_base_data(request):
@@ -176,7 +199,6 @@ def edit_nspanel(request, panel_id: int):
         "screensaver_dim_level": get_nspanel_setting_with_default(panel_id, "screensaver_dim_level", ""),
         "is_us_panel": get_nspanel_setting_with_default(panel_id, "is_us_panel", "False"),
         "us_panel_orientation": get_nspanel_setting_with_default(panel_id, "us_panel_orientation", "vertical"),
-        "selected_tft": get_nspanel_setting_with_default(panel_id, "selected_tft", "tft1"),
         "show_screensaver_inside_temperature": get_nspanel_setting_with_default(panel_id, "show_screensaver_inside_temperature", "global"),
         "show_screensaver_outside_temperature": get_nspanel_setting_with_default(panel_id, "show_screensaver_outside_temperature", "global"),
         "screensaver_activation_timeout": get_nspanel_setting_with_default(panel_id, "screensaver_activation_timeout", ""),
@@ -196,6 +218,7 @@ def edit_nspanel(request, panel_id: int):
         "button2_relay_lower_temperature": get_nspanel_setting_with_default(panel_id, "button2_relay_lower_temperature", ""),
         "button2_relay_upper_temperature": get_nspanel_setting_with_default(panel_id, "button2_relay_upper_temperature", ""),
         "default_page": get_nspanel_setting_with_default(panel_id, "default_page", "0"),
+        "background": get_nspanel_setting_with_default(panel_id, "background", ""),
     }
 
     nspanel = NSPanel.objects.get(id=panel_id)
@@ -213,6 +236,7 @@ def edit_nspanel(request, panel_id: int):
         "screensaver_mode_global": get_setting_with_default("screensaver_mode"),
     }
 
+    data["backgrounds"] = BackgroundImage.objects.order_by("uploaded_at")
     return render(request, "edit_nspanel.html", data)
 
 
@@ -356,7 +380,8 @@ def save_panel_settings(request, panel_id: int):
             set_nspanel_setting_value(panel_id, "is_us_panel", "True")
             set_nspanel_setting_value(panel_id, "us_panel_orientation", "vertical")
 
-    set_nspanel_setting_value(panel_id, "selected_tft", request.POST.get("selected_tft"))
+    if "background" in request.POST:
+        set_nspanel_setting_value(panel_id, "background", request.POST["background"])
 
     set_nspanel_setting_value(panel_id, "relay1_is_light", request.POST["relay1_is_light"])
     set_nspanel_setting_value(panel_id, "relay2_is_light", request.POST["relay2_is_light"])
@@ -429,37 +454,12 @@ def save_new_merged_flash(request):
 @csrf_exempt
 def save_new_tft_file(request):
     if request.method == "POST":
-        tft_file_type = request.POST["tft_file_type"]
-        file_path = ""
-
-        if tft_file_type == "eu1":
-            file_path = "HMI_files/tft_automation/eu/output_tft1/gui.tft"
-        elif tft_file_type == "eu2":
-            file_path = "HMI_files/tft_automation/eu/output_tft2/gui.tft"
-        elif tft_file_type == "eu3":
-            file_path = "HMI_files/tft_automation/eu/output_tft3/gui.tft"
-        elif tft_file_type == "eu4":
-            file_path = "HMI_files/tft_automation/eu/output_tft4/gui.tft"
-        elif tft_file_type == "us1":
-            file_path = "HMI_files/tft_automation/us/output_tft1/gui.tft"
-        elif tft_file_type == "us2":
-            file_path = "HMI_files/tft_automation/us/output_tft2/gui.tft"
-        elif tft_file_type == "us3":
-            file_path = "HMI_files/tft_automation/us/output_tft3/gui.tft"
-        elif tft_file_type == "us4":
-            file_path = "HMI_files/tft_automation/us/output_tft4/gui.tft"
-        elif tft_file_type == "us1_horizontal_mirrored":
-            file_path = "HMI_files/tft_automation/us_horizontal_mirrored/output_tft1/gui.tft"
-        elif tft_file_type == "us2_horizontal_mirrored":
-            file_path = "HMI_files/tft_automation/us_horizontal_mirrored/output_tft2/gui.tft"
-        elif tft_file_type == "us3_horizontal_mirrored":
-            file_path = "HMI_files/tft_automation/us_horizontal_mirrored/output_tft3/gui.tft"
-        elif tft_file_type == "us4_horizontal_mirrored":
-            file_path = "HMI_files/tft_automation/us_horizontal_mirrored/output_tft4/gui.tft"
-        else:
+        gui = request.POST["tft_file_type"]
+        if gui not in GUI_FILES:
             print("ERROR! Unknown TFT file type!")
-            return HttpResponse("ERROR! Unknown TFT file type!", status=500)
+            return HttpResponse(f"ERROR! Unknown TFT file type! Use one of: {', '.join(GUI_FILES)}", status=500)
 
+        file_path = GUI_FILES[gui]
         print("Saving new TFT file ", file_path)
 
         uploaded_file = request.FILES["tft_file"]
@@ -525,35 +525,23 @@ def download_data_file(request):
 
 
 def download_tft(request, panel_id):
-    selected_tft = get_nspanel_setting_with_default(panel_id, "selected_tft", "tft1")
-    is_us_panel = get_nspanel_setting_with_default(panel_id, "is_us_panel", "False")
-    us_panel_orientation = get_nspanel_setting_with_default(panel_id, "us_panel_orientation", "vertical")
-
-    tft_file = ""
-    if is_us_panel == "False":
-        tft_file = "HMI_files/tft_automation/eu/output_" + selected_tft + "/gui.tft"
-    elif is_us_panel == "True" and us_panel_orientation == "horizontal":
-        # We use EU tft file for horizontal US panel with buttons on left as it's the same screen and orientation
-        tft_file = "HMI_files/tft_automation/eu/output_" + selected_tft + "/gui.tft"
-    elif is_us_panel == "True" and us_panel_orientation == "horizontal_mirrored":
-        # We use EU tft file for horizontal US panel with buttons on left as it's the same screen and orientation
-        tft_file = "HMI_files/tft_automation/us_horizontal_mirrored/output_" + selected_tft + "/gui.tft"
-    elif is_us_panel == "True" and us_panel_orientation == "vertical":
-        tft_file = "HMI_files/tft_automation/us/output_" + selected_tft + "/gui.tft"
-    else:
-        print(f"ERROR! Could not determine TFT file for NSPanel with ID {panel_id}")
-
+    tft_file = gui_file_for_panel(panel_id)
     fs = FileSystemStorage()
-    if "Range" in request.headers and request.headers["Range"].startswith("bytes="):
-        parts = request.headers["Range"][6:].split("-")
-        range_start = int(parts[0])
-        range_end = int(parts[1])
-        print(f"Received request for partial EU TFT download. Start: {range_start}, end: {range_end}")
-        data = fs.open(tft_file).read()
-        return HttpResponse(data[range_start:range_end], content_type="application/octet-stream")
-    else:
-        return HttpResponse(fs.open(tft_file).read(), content_type="application/octet-stream")
+    if not fs.exists(tft_file):
+        return HttpResponse(f"No GUI file uploaded for this panel type ({tft_file}).", status=404)
 
+    with fs.open(tft_file) as file:
+        if "Range" in request.headers and request.headers["Range"].startswith("bytes="):
+            # CONTRACT with the panel firmware (UpdateManager::update_gui): the end of "bytes=start-end"
+            # is EXCLUSIVE, like a Python slice, not inclusive as RFC 7233 says. See test_files.py.
+            parts = request.headers["Range"][6:].split("-")
+            range_start = int(parts[0])
+            range_end = int(parts[1]) if parts[1] else None
+            file.seek(range_start)
+            data = file.read() if range_end is None else file.read(max(0, range_end - range_start))
+        else:
+            data = file.read()
+    return HttpResponse(data, content_type="application/octet-stream")
 
 def checksum_response(md5sum):
     # A panel compares the body against its stored checksum, so never send "None" as if it were one.
@@ -587,25 +575,7 @@ def checksum_data_file(request):
 
 
 def checksum_tft_file(request, panel_id):
-    selected_tft = get_nspanel_setting_with_default(panel_id, "selected_tft", "tft1")
-    is_us_panel = get_nspanel_setting_with_default(panel_id, "is_us_panel", "False")
-    us_panel_orientation = get_nspanel_setting_with_default(panel_id, "us_panel_orientation", "vertical")
-    tft_file = ""
-    if is_us_panel == "False":
-        tft_file = "HMI_files/tft_automation/eu/output_" + selected_tft + "/gui.tft"
-    elif is_us_panel == "True" and us_panel_orientation == "horizontal":
-        # We use EU tft file for horizontal US panel with buttons on left as it's the same screen and orientation
-        tft_file = "HMI_files/tft_automation/eu/output_" + selected_tft + "/gui.tft"
-    elif is_us_panel == "True" and us_panel_orientation == "horizontal_mirrored":
-        # We use EU tft file for horizontal US panel with buttons on left as it's the same screen and orientation
-        tft_file = "HMI_files/tft_automation/us_horizontal_mirrored/output_" + selected_tft + "/gui.tft"
-    elif is_us_panel == "True" and us_panel_orientation == "vertical":
-        tft_file = "HMI_files/tft_automation/us/output_" + selected_tft + "/gui.tft"
-    else:
-        print(f"ERROR! Could not determine TFT file for NSPanel with ID {panel_id}")
-
-    return checksum_response(get_file_md5sum(tft_file))
-
+    return checksum_response(get_file_md5sum(gui_file_for_panel(panel_id)))
 
 def get_manual(request):
     fs = FileSystemStorage()
