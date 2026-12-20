@@ -125,6 +125,20 @@ protected:
     cover = std::make_unique<OpenhabCover>(row->id);
   }
 
+  // A blind with a separate item for the slats' tilt.
+  void create_cover_with_tilt(const std::string &initial_state = "0", const std::string &initial_tilt = "0") {
+    server.respond("/rest/items/LivingRoom_Shutter", rest_item("LivingRoom_Shutter", "Rollershutter", initial_state));
+    server.respond("/rest/items/LivingRoom_Tilt", rest_item("LivingRoom_Tilt", "Dimmer", initial_tilt));
+    row = std::make_unique<ScopedEntity>("cover", "Living room shutter", django_cover_data("openhab", "", "LivingRoom_Shutter", "LivingRoom_Tilt"));
+    cover = std::make_unique<OpenhabCover>(row->id);
+  }
+
+  void change_entity_data(const nlohmann::json &entity_data) {
+    auto db_row = database_manager::database.get<database_manager::Entity>(row->id);
+    db_row.set_entity_data_json(entity_data);
+    database_manager::database.update(db_row);
+  }
+
   void TearDown() override {
     cover.reset();
     row.reset();
@@ -210,6 +224,114 @@ TEST_F(OpenhabCoverTest, ignores_state_changes_for_other_items) {
   OpenhabManager::test_process_websocket_message(item_state_changed("Other_Shutter", "Percent", "100"));
 
   EXPECT_FALSE(last_published_state().has_value());
+}
+
+// The tilt item saved by the settings form was never read, and the tilt callback only listened to
+// the position item and updated the position, so OpenHAB covers never had a tilt.
+TEST_F(OpenhabCoverTest, loads_the_tilt_item_and_fetches_its_state_over_rest) {
+  create_cover_with_tilt("25", "30");
+
+  EXPECT_TRUE(cover->has_tilt_position());
+  EXPECT_EQ(cover->get_tilt_position(), 70);
+  EXPECT_EQ(cover->get_position(), 75);
+
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_TRUE(state->can_open_tilt());
+  EXPECT_TRUE(state->can_close_tilt());
+  EXPECT_TRUE(state->can_stop_tilt());
+  EXPECT_TRUE(state->can_set_tilt_position());
+  EXPECT_TRUE(state->can_set_position());
+  EXPECT_EQ(state->tilt_position(), 70);
+}
+
+TEST_F(OpenhabCoverTest, a_cover_without_a_tilt_item_has_no_tilt) {
+  create_cover("0");
+
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_FALSE(state->can_open_tilt());
+  EXPECT_FALSE(state->can_stop_tilt());
+  EXPECT_FALSE(state->can_set_tilt_position());
+  EXPECT_FALSE(state->has_tilt_position());
+}
+
+TEST_F(OpenhabCoverTest, tilt_state_changes_update_only_the_tilt) {
+  create_cover_with_tilt("25", "0");
+  last_published_state();
+
+  OpenhabManager::test_process_websocket_message(item_state_changed("LivingRoom_Tilt", "Percent", "60"));
+
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_EQ(state->tilt_position(), 40);
+  EXPECT_EQ(state->position(), 75);
+}
+
+TEST_F(OpenhabCoverTest, tilt_commands_go_to_the_tilt_item) {
+  create_cover_with_tilt();
+  item_commands();
+
+  cover->open_tilt();
+  cover->stop_tilt();
+  cover->set_tilt_position(25);
+
+  auto commands = item_commands();
+  ASSERT_EQ(commands.size(), 3);
+  EXPECT_EQ(commands[0], std::make_pair(std::string("LivingRoom_Tilt"), nlohmann::json({{"type", "UpDown"}, {"value", "UP"}})));
+  EXPECT_EQ(commands[1], std::make_pair(std::string("LivingRoom_Tilt"), nlohmann::json({{"type", "StopMove"}, {"value", "STOP"}})));
+  EXPECT_EQ(commands[2], std::make_pair(std::string("LivingRoom_Tilt"), nlohmann::json({{"type", "Percent"}, {"value", "75"}})));
+}
+
+TEST_F(OpenhabCoverTest, an_undefined_tilt_keeps_the_cover_available) {
+  create_cover_with_tilt("25", "30");
+
+  OpenhabManager::test_process_websocket_message(item_state_changed("LivingRoom_Tilt", "UnDef", "NULL"));
+
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_EQ(state->state(), NSPanelEntityState_Cover_CoverState_OPEN);
+  EXPECT_FALSE(state->has_tilt_position());
+  EXPECT_TRUE(state->has_position());
+}
+
+// reload_config() attached the tilt callback to a new position item, so the position stopped updating.
+TEST_F(OpenhabCoverTest, reload_config_follows_a_new_position_item) {
+  create_cover("0");
+  server.respond("/rest/items/Kitchen_Shutter", rest_item("Kitchen_Shutter", "Rollershutter", "0"));
+  change_entity_data(django_cover_data("openhab", "", "Kitchen_Shutter"));
+  cover->reload_config();
+  last_published_state();
+
+  OpenhabManager::test_process_websocket_message(item_state_changed("Kitchen_Shutter", "Percent", "100"));
+
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_EQ(state->position(), 0);
+  EXPECT_EQ(state->state(), NSPanelEntityState_Cover_CoverState_CLOSED);
+}
+
+TEST_F(OpenhabCoverTest, reload_config_adds_and_removes_the_tilt) {
+  create_cover("0");
+  server.respond("/rest/items/LivingRoom_Tilt", rest_item("LivingRoom_Tilt", "Dimmer", "20"));
+
+  change_entity_data(django_cover_data("openhab", "", "LivingRoom_Shutter", "LivingRoom_Tilt"));
+  cover->reload_config();
+  auto state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_TRUE(state->can_set_tilt_position());
+  EXPECT_EQ(state->tilt_position(), 80);
+
+  change_entity_data(django_cover_data("openhab", "", "LivingRoom_Shutter"));
+  cover->reload_config();
+  state = last_published_state();
+  ASSERT_TRUE(state.has_value());
+  EXPECT_FALSE(state->can_open_tilt());
+  EXPECT_FALSE(state->can_set_tilt_position());
+
+  // The old tilt item is no longer followed.
+  OpenhabManager::test_process_websocket_message(item_state_changed("LivingRoom_Tilt", "Percent", "0"));
+  EXPECT_FALSE(cover->has_tilt_position());
 }
 
 // ---------------------------------------------------------------------------------------------
