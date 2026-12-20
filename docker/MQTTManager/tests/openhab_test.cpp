@@ -373,6 +373,67 @@ TEST_F(OpenhabThermostatTest, fetches_the_initial_target_temperature_over_rest) 
   EXPECT_FLOAT_EQ(thermostat->get_temperature(), 21.5);
 }
 
+// Options were always commanded with type "String", which OpenHAB rejects for Number items (an air heater with numbered
+// fan levels, for example). The item's type comes from the initial REST fetch or from its state events.
+static nlohmann::json numbered_fan_and_mode_data() {
+  nlohmann::json data = django_openhab_thermostat_data();
+  data["fan_modes"] = nlohmann::json::array({thermostat_mode("1", "Low"), thermostat_mode("2", "High")});
+  data["hvac_modes"] = nlohmann::json::array({thermostat_mode("0", "Off"), thermostat_mode("1", "Heat")});
+  return data;
+}
+
+TEST_F(OpenhabThermostatTest, commands_a_number_item_fetched_over_rest_as_decimal) {
+  server.respond("/rest/items/HP_Fan", rest_item("HP_Fan", "Number", "1"));
+  row = std::make_unique<ScopedEntity>("thermostat", "Air heater", numbered_fan_and_mode_data(), 2, 8, 1);
+  thermostat = std::make_unique<OpenhabThermostat>(row->id);
+
+  thermostat->set_fan_mode("2");
+
+  auto commands = item_commands();
+  ASSERT_EQ(commands.size(), 1);
+  EXPECT_EQ(commands[0].first, "HP_Fan");
+  EXPECT_EQ(commands[0].second, nlohmann::json({{"type", "Decimal"}, {"value", "2"}}));
+}
+
+TEST_F(OpenhabThermostatTest, commands_a_number_item_seen_in_a_state_event_as_decimal) {
+  row = std::make_unique<ScopedEntity>("thermostat", "Air heater", numbered_fan_and_mode_data(), 2, 8, 1);
+  thermostat = std::make_unique<OpenhabThermostat>(row->id);
+  OpenhabManager::test_process_websocket_message(item_state_changed("HP_Mode", "Decimal", "0"));
+  item_commands();
+
+  thermostat->set_mode("1");
+
+  auto commands = item_commands();
+  ASSERT_EQ(commands.size(), 1);
+  EXPECT_EQ(commands[0].first, "HP_Mode");
+  EXPECT_EQ(commands[0].second, nlohmann::json({{"type", "Decimal"}, {"value", "1"}}));
+}
+
+// A Number item going NULL/UNDEF reports the state type "UnDef": that says nothing about the item, so keep Decimal.
+TEST_F(OpenhabThermostatTest, keeps_decimal_when_a_number_item_becomes_undefined) {
+  server.respond("/rest/items/HP_Fan", rest_item("HP_Fan", "Number", "1"));
+  row = std::make_unique<ScopedEntity>("thermostat", "Air heater", numbered_fan_and_mode_data(), 2, 8, 1);
+  thermostat = std::make_unique<OpenhabThermostat>(row->id);
+  OpenhabManager::test_process_websocket_message(item_state_changed("HP_Fan", "UnDef", "UNDEF"));
+
+  thermostat->set_fan_mode("2");
+
+  auto commands = item_commands();
+  ASSERT_EQ(commands.size(), 1);
+  EXPECT_EQ(commands[0].second["type"], "Decimal");
+}
+
+TEST_F(OpenhabThermostatTest, commands_a_string_item_fetched_over_rest_as_string) {
+  server.respond("/rest/items/HP_Fan", rest_item("HP_Fan", "String", "auto"));
+  create_thermostat();
+
+  thermostat->set_fan_mode("high");
+
+  auto commands = item_commands();
+  ASSERT_EQ(commands.size(), 1);
+  EXPECT_EQ(commands[0].second, nlohmann::json({{"type", "String"}, {"value", "high"}}));
+}
+
 // The React UI stores openhab_preset_mode_item, openhab_swing_mode_item and openhab_swingh_mode_item, but only the
 // names the older settings form used were read, so presets and swing modes were commanded on "openhab/items//command".
 TEST_F(OpenhabThermostatTest, set_preset_and_swing_command_their_items) {
