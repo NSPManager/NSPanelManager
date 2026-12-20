@@ -143,7 +143,7 @@ void OpenhabThermostat::send_state_update_to_controller() {
     // payload_data["type"] = "string";
     nlohmann::json payload_data;
     payload_data["value"] = this->_requested_mode.value;
-    payload_data["type"] = "String";
+    payload_data["type"] = this->_command_type_for_item(this->_openhab_mode_item);
     service_data["payload"] = payload_data.dump();
     if (MqttManagerConfig::get_setting_with_default<bool>(MQTT_MANAGER_SETTING::OPTIMISTIC_MODE)) {
       this->_current_mode = this->_requested_mode;
@@ -158,7 +158,7 @@ void OpenhabThermostat::send_state_update_to_controller() {
     // payload_data["type"] = "string";
     nlohmann::json payload_data;
     payload_data["value"] = this->_requested_fan_mode.value;
-    payload_data["type"] = "String";
+    payload_data["type"] = this->_command_type_for_item(this->_openhab_fan_mode_item);
     service_data["payload"] = payload_data.dump();
     if (MqttManagerConfig::get_setting_with_default<bool>(MQTT_MANAGER_SETTING::OPTIMISTIC_MODE)) {
       this->_current_fan_mode = this->_requested_fan_mode;
@@ -173,7 +173,7 @@ void OpenhabThermostat::send_state_update_to_controller() {
     // payload_data["type"] = "string";
     nlohmann::json payload_data;
     payload_data["value"] = this->_requested_preset.value;
-    payload_data["type"] = "String";
+    payload_data["type"] = this->_command_type_for_item(this->_openhab_preset_item);
     service_data["payload"] = payload_data.dump();
     if (MqttManagerConfig::get_setting_with_default<bool>(MQTT_MANAGER_SETTING::OPTIMISTIC_MODE)) {
       this->_current_preset = this->_requested_preset;
@@ -188,7 +188,7 @@ void OpenhabThermostat::send_state_update_to_controller() {
     // payload_data["type"] = "string";
     nlohmann::json payload_data;
     payload_data["value"] = this->_requested_swing_mode.value;
-    payload_data["type"] = "String";
+    payload_data["type"] = this->_command_type_for_item(this->_openhab_swing_item);
     service_data["payload"] = payload_data.dump();
     if (MqttManagerConfig::get_setting_with_default<bool>(MQTT_MANAGER_SETTING::OPTIMISTIC_MODE)) {
       this->_current_swing_mode = this->_requested_swing_mode;
@@ -203,7 +203,7 @@ void OpenhabThermostat::send_state_update_to_controller() {
     // payload_data["type"] = "string";
     nlohmann::json payload_data;
     payload_data["value"] = this->_requested_swingh_mode.value;
-    payload_data["type"] = "String";
+    payload_data["type"] = this->_command_type_for_item(this->_openhab_swingh_item);
     service_data["payload"] = payload_data.dump();
     if (MqttManagerConfig::get_setting_with_default<bool>(MQTT_MANAGER_SETTING::OPTIMISTIC_MODE)) {
       this->_current_swingh_mode = this->_requested_swingh_mode;
@@ -380,6 +380,7 @@ void OpenhabThermostat::openhab_current_temperature_event_callback(nlohmann::jso
 }
 
 void OpenhabThermostat::openhab_fan_mode_event_callback(nlohmann::json data) {
+  this->_learn_item_command_type(data);
   if (std::string(data["type"]).compare("ItemStateChangedEvent") == 0) {
     // Extract topic into multiple parts
     std::string topic = data["topic"];
@@ -456,6 +457,7 @@ void OpenhabThermostat::openhab_fan_mode_event_callback(nlohmann::json data) {
 }
 
 void OpenhabThermostat::openhab_mode_event_callback(nlohmann::json data) {
+  this->_learn_item_command_type(data);
   if (std::string(data["type"]).compare("ItemStateChangedEvent") == 0) {
     // Extract topic into multiple parts
     std::string topic = data["topic"];
@@ -532,6 +534,7 @@ void OpenhabThermostat::openhab_mode_event_callback(nlohmann::json data) {
 }
 
 void OpenhabThermostat::openhab_preset_event_callback(nlohmann::json data) {
+  this->_learn_item_command_type(data);
   if (std::string(data["type"]).compare("ItemStateChangedEvent") == 0) {
     // Extract topic into multiple parts
     std::string topic = data["topic"];
@@ -608,6 +611,7 @@ void OpenhabThermostat::openhab_preset_event_callback(nlohmann::json data) {
 }
 
 void OpenhabThermostat::openhab_swing_event_callback(nlohmann::json data) {
+  this->_learn_item_command_type(data);
   if (std::string(data["type"]).compare("ItemStateChangedEvent") == 0) {
     // Extract topic into multiple parts
     std::string topic = data["topic"];
@@ -684,6 +688,7 @@ void OpenhabThermostat::openhab_swing_event_callback(nlohmann::json data) {
 }
 
 void OpenhabThermostat::openhab_swingh_event_callback(nlohmann::json data) {
+  this->_learn_item_command_type(data);
   if (std::string(data["type"]).compare("ItemStateChangedEvent") == 0) {
     // Extract topic into multiple parts
     std::string topic = data["topic"];
@@ -757,4 +762,52 @@ void OpenhabThermostat::openhab_swingh_event_callback(nlohmann::json data) {
       }
     }
   }
+}
+
+// OpenHAB rejects a "String" command for a Number item, so remember which option items are numbers.
+// - ItemStateFetched (our REST fetch): payload is the item, with "type" "Number", "Number:Temperature", "String", ...
+// - ItemStateChangedEvent: payload is the new state as a JSON string, with "type" "Decimal", "Quantity", "String", ...
+// Other types (such as "UnDef" when an item goes NULL/UNDEF) say nothing about the item and are ignored.
+void OpenhabThermostat::_learn_item_command_type(const nlohmann::json &event_data) {
+  try {
+    std::string event_type = event_data.value("type", "");
+    std::string item;
+    std::string type;
+    if (event_type.compare("ItemStateFetched") == 0) {
+      const nlohmann::json &payload = event_data.at("payload");
+      item = payload.value("name", "");
+      std::string item_type = payload.value("type", "");
+      if (item_type.starts_with("Number")) {
+        type = "Decimal";
+      } else if (item_type.compare("String") == 0) {
+        type = "String";
+      }
+    } else if (event_type.compare("ItemStateChangedEvent") == 0) {
+      std::string topic = event_data.value("topic", ""); // openhab/items/<item>/statechanged
+      std::vector<std::string> topic_parts;
+      boost::split(topic_parts, topic, boost::is_any_of("/"));
+      if (topic_parts.size() >= 3) {
+        item = topic_parts[2];
+      }
+      std::string state_type = nlohmann::json::parse(event_data.at("payload").get<std::string>()).value("type", "");
+      if (state_type.compare("Decimal") == 0 || state_type.compare("Quantity") == 0) {
+        type = "Decimal";
+      } else if (state_type.compare("String") == 0) {
+        type = "String";
+      }
+    }
+
+    if (!item.empty() && !type.empty()) {
+      std::lock_guard<std::mutex> lock_guard(this->_openhab_item_command_types_mutex);
+      this->_openhab_item_command_types[item] = type;
+    }
+  } catch (std::exception &e) {
+    SPDLOG_ERROR("Thermostat {}::{} failed to read the OpenHAB item type from an event: {}", this->_id, this->_name, e.what());
+  }
+}
+
+std::string OpenhabThermostat::_command_type_for_item(const std::string &item) {
+  std::lock_guard<std::mutex> lock_guard(this->_openhab_item_command_types_mutex);
+  auto type = this->_openhab_item_command_types.find(item);
+  return type != this->_openhab_item_command_types.end() ? type->second : "String";
 }

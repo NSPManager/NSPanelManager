@@ -2,6 +2,9 @@
 #define MQTT_MANAGER_OPENHAB_THERMOSTAT_HPP
 
 #include "thermostat.hpp"
+#include <mutex>
+#include <string>
+#include <unordered_map>
 
 class OpenhabThermostat : public ThermostatEntity {
 public:
@@ -33,6 +36,14 @@ private:
   uint64_t _last_preset_change;
   uint64_t _last_swing_change;
   uint64_t _last_swingh_change;
+
+  // The OpenHAB command type for each option item: "Decimal" for Number items, "String" otherwise. Learned from the
+  // item's initial REST fetch and its state events; an item not seen yet is commanded as "String".
+  // Events arrive on the OpenHAB websocket thread, commands are sent from others.
+  std::unordered_map<std::string, std::string> _openhab_item_command_types;
+  std::mutex _openhab_item_command_types_mutex;
+  void _learn_item_command_type(const nlohmann::json &event_data);
+  std::string _command_type_for_item(const std::string &item);
 };
 
 #endif
