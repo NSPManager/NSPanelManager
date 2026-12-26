@@ -21,18 +21,13 @@ OpenhabCover::OpenhabCover(uint32_t cover_id) : CoverEntity(cover_id) {
     return;
   }
 
-  this->_can_open = !this->_openhab_item.empty();
-  this->_can_close = !this->_openhab_item.empty();
-  this->_can_stop = !this->_openhab_item.empty();
-  this->_has_position = !this->_openhab_item.empty();
+  this->_update_capabilities();
 
-  this->_can_open_tilt = !this->_openhab_tilt_item.empty();
-  this->_can_close_tilt = !this->_openhab_tilt_item.empty();
-  this->_can_stop_tilt = !this->_openhab_tilt_item.empty();     //
-  this->_has_tilt_position = !this->_openhab_tilt_item.empty(); //
-
-  SPDLOG_DEBUG("Loaded cover {}::{}, OpenHAB item: {}", this->_id, this->_name, this->_openhab_item);
+  SPDLOG_DEBUG("Loaded cover {}::{}, OpenHAB item: {}, tilt item: {}", this->_id, this->_name, this->_openhab_item, this->_openhab_tilt_item);
   OpenhabManager::attach_event_observer(this->_openhab_item, boost::bind(&OpenhabCover::openhab_event_callback, this, _1));
+  if (!this->_openhab_tilt_item.empty()) {
+    OpenhabManager::attach_event_observer(this->_openhab_tilt_item, boost::bind(&OpenhabCover::openhab_tilt_event_callback, this, _1));
+  }
 
   this->send_state_update_to_nspanel();
 }
@@ -41,11 +36,40 @@ OpenhabCover::~OpenhabCover() {
   if (!this->_openhab_item.empty()) {
     OpenhabManager::detach_event_observer(this->_openhab_item, boost::bind(&OpenhabCover::openhab_event_callback, this, _1));
   }
+  if (!this->_openhab_tilt_item.empty()) {
+    OpenhabManager::detach_event_observer(this->_openhab_tilt_item, boost::bind(&OpenhabCover::openhab_tilt_event_callback, this, _1));
+  }
+}
+
+// What the panel may offer follows from which items are configured. The position and tilt are
+// only known, and only settable, once OpenHAB has reported them (see _update_from_state and
+// _update_from_tilt_state).
+void OpenhabCover::_update_capabilities() {
+  this->_can_open = !this->_openhab_item.empty();
+  this->_can_close = !this->_openhab_item.empty();
+  this->_can_stop = !this->_openhab_item.empty();
+  this->_has_position = !this->_openhab_item.empty();
+
+  bool has_tilt_item = !this->_openhab_tilt_item.empty();
+  this->_can_open_tilt = has_tilt_item;
+  this->_can_close_tilt = has_tilt_item;
+  this->_can_stop_tilt = has_tilt_item;
+  if (!has_tilt_item) {
+    this->_has_tilt_position = false;
+    this->_can_set_tilt_position = false;
+  }
 }
 
 bool OpenhabCover::_load_openhab_config() {
   auto cover = database_manager::database.get<database_manager::Entity>(this->_id);
   nlohmann::json entity_data = cover.get_entity_data_json();
+
+  // The tilt item is optional: without one the cover has no tilt.
+  if (entity_data.contains("openhab_tilt_item") && entity_data["openhab_tilt_item"].is_string()) {
+    this->_openhab_tilt_item = entity_data["openhab_tilt_item"];
+  } else {
+    this->_openhab_tilt_item.clear();
+  }
 
   if (entity_data.contains("openhab_item") && entity_data["openhab_item"].is_string()) {
     this->_openhab_item = entity_data["openhab_item"];
@@ -80,18 +104,22 @@ void OpenhabCover::reload_config() {
     return;
   }
 
+  this->_update_capabilities();
+
   if (previous_item != this->_openhab_item) {
     if (!previous_item.empty()) {
       OpenhabManager::detach_event_observer(previous_item, boost::bind(&OpenhabCover::openhab_event_callback, this, _1));
     }
-    OpenhabManager::attach_event_observer(this->_openhab_item, boost::bind(&OpenhabCover::openhab_tilt_event_callback, this, _1));
+    OpenhabManager::attach_event_observer(this->_openhab_item, boost::bind(&OpenhabCover::openhab_event_callback, this, _1));
   }
 
   if (previous_tilt_item != this->_openhab_tilt_item) {
     if (!previous_tilt_item.empty()) {
-      OpenhabManager::detach_event_observer(previous_tilt_item, boost::bind(&OpenhabCover::openhab_event_callback, this, _1));
+      OpenhabManager::detach_event_observer(previous_tilt_item, boost::bind(&OpenhabCover::openhab_tilt_event_callback, this, _1));
     }
-    OpenhabManager::attach_event_observer(this->_openhab_tilt_item, boost::bind(&OpenhabCover::openhab_tilt_event_callback, this, _1));
+    if (!this->_openhab_tilt_item.empty()) {
+      OpenhabManager::attach_event_observer(this->_openhab_tilt_item, boost::bind(&OpenhabCover::openhab_tilt_event_callback, this, _1));
+    }
   }
 
   this->send_state_update_to_nspanel();
@@ -149,7 +177,6 @@ void OpenhabCover::stop_tilt() {
 }
 
 void OpenhabCover::set_tilt_position(uint8_t position) {
-  SPDLOG_WARN("OpenHAB cover {}::{} does not support tilt.", this->_id, this->_name);
   this->_send_tilt_command("Percent", std::to_string(100 - position));
 }
 
@@ -208,7 +235,7 @@ void OpenhabCover::_update_from_tilt_state(const nlohmann::json &state) {
   if (state.is_string()) {
     std::string value = state;
     if (value.compare("NULL") == 0 || value.compare("UNDEF") == 0) {
-      this->_state = NSPanelEntityState_Cover_CoverState_UNAVAILABLE;
+      // Only the tilt is unknown: the cover itself may still work.
       this->_has_tilt_position = false;
       this->send_state_update_to_nspanel();
       return;
@@ -293,25 +320,25 @@ void OpenhabCover::openhab_tilt_event_callback(nlohmann::json data) {
     std::string topic = data["topic"];
     std::vector<std::string> topic_parts;
     boost::split(topic_parts, topic, boost::is_any_of("/"));
-    if (topic_parts.size() < 3 || topic_parts[2].compare(this->_openhab_item) != 0) {
+    if (topic_parts.size() < 3 || topic_parts[2].compare(this->_openhab_tilt_item) != 0) {
       return;
     }
 
     try {
       nlohmann::json payload = nlohmann::json::parse(std::string(data["payload"]));
       if (payload.contains("value")) {
-        this->_update_from_state(payload["value"]);
+        this->_update_from_tilt_state(payload["value"]);
       }
     } catch (std::exception &e) {
-      SPDLOG_ERROR("Could not parse OpenHAB state event for cover {}::{}: {}", this->_id, this->_name, e.what());
+      SPDLOG_ERROR("Could not parse OpenHAB tilt state event for cover {}::{}: {}", this->_id, this->_name, e.what());
     }
   } else if (type.compare("ItemStateFetched") == 0) {
     if (!data.contains("payload") || !data["payload"].contains("name") || !data["payload"].contains("state")) {
       return;
     }
-    if (std::string(data["payload"]["name"]).compare(this->_openhab_item) != 0) {
+    if (std::string(data["payload"]["name"]).compare(this->_openhab_tilt_item) != 0) {
       return;
     }
-    this->_update_from_state(data["payload"]["state"]);
+    this->_update_from_tilt_state(data["payload"]["state"]);
   }
 }

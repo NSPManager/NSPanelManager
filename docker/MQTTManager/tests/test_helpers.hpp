@@ -181,11 +181,12 @@ inline nlohmann::json django_media_player_data(const std::string &home_assistant
 }
 
 // entity_data for a cover exactly as web/rest.py put_cover_entity() stores it.
-inline nlohmann::json django_cover_data(const std::string &controller, const std::string &home_assistant_name, const std::string &openhab_item = "") {
+inline nlohmann::json django_cover_data(const std::string &controller, const std::string &home_assistant_name, const std::string &openhab_item = "", const std::string &openhab_tilt_item = "") {
   return {
       {"controller", controller},
       {"home_assistant_name", home_assistant_name},
       {"openhab_item", openhab_item},
+      {"openhab_tilt_item", openhab_tilt_item},
   };
 }
 

@@ -30,6 +30,11 @@ private:
   bool _load_openhab_config();
 
   /**
+   * Set what the cover can do from the configured items.
+   */
+  void _update_capabilities();
+
+  /**
    * Send an ItemCommandEvent to OpenHAB.
    */
   void _send_command(const std::string &type, const std::string &value);
@@ -45,7 +50,7 @@ private:
   void _update_from_state(const nlohmann::json &state);
 
   /**
-   * Update the panel state from a Rollershutter percentage state.
+   * Update the tilt from the tilt item's percentage state.
    */
   void _update_from_tilt_state(const nlohmann::json &state);
 
